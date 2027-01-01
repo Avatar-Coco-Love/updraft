@@ -7,14 +7,17 @@
     '<path class="outer" d="M12 1c1 6 9 10 9 19a9 9 0 0 1-18 0c0-5 3-7 4-11 2 1 3 3 3 5 2-3 3-8 2-13z"/>' +
     '<path class="inner" d="M12 16c1 3 4 4 4 8a4 4 0 0 1-8 0c0-3 3-5 4-8z"/></svg>';
 
-  // Each tip shows the first couple of times it applies, then trusts the player.
+  // Each tip shows the first couple of times it applies, then trusts the player. Storm tips
+  // instead stay until the player has let go for a few, and once more after the flame goes out.
   const TIPS = {
     out:  { text: 'The flame is out. Sinking\u2026', left: Infinity },
-    gust: { text: 'Wind is coming. Let go and ride it out', left: 2 },
-    bolt: { text: 'Lightning is building. Let go!', left: 2 },
+    gust: { text: 'Storm wind! Let go!', storm: true, left: Infinity },
+    bolt: { text: 'Lightning! Let go!', storm: true, left: Infinity },
+    safe: { text: 'Good. Drift until it passes', storm: true, left: Infinity },
     rest: { text: 'Let go to rest and gather light', left: 2 },
     hold: { text: 'Hold to rise', left: 1 },
   };
+  let remind = false, danger = false;   // show the next storm tip anyway; one is showing now
   let root, button, bar, end, again, els, tip = '', layer = -1;
   const shown = {};
 
@@ -118,20 +121,26 @@
     const W = game.weather;
     if (game.ending) return '';
     if (game.out) return 'out';
-    if (W.stage === 'warn') return W.kind;
+    if (danger) return game.holding ? W.kind : 'safe';
     if (game.holding && game.fuel < U.config.fuelLow) return 'rest';
     if (!game.holding && game.alt < 40) return 'hold';
     return '';
   }
 
   function updateTip(game) {
+    const W = game.weather, before = danger;
+    danger = !game.out && !!W.kind && (danger || (W.stage === 'warn' && (remind || U.storm.learning(game, W.kind))));
+    if (before && !danger) remind = false;
     const want = wantedTip(game);
     if (want === tip) return;
     if (tip) TIPS[tip].left--;
-    if (want === 'out') TIPS.gust.left = TIPS.bolt.left = TIPS.rest.left = 1;   // a reminder
+    if (want === 'out') { remind = true; TIPS.rest.left = 1; }
     tip = want;
     const on = !!tip && TIPS[tip].left > 0;
-    if (on) text('hint', TIPS[tip].text);   // otherwise keep the words while they fade
+    if (on) {                               // otherwise keep the words while they fade
+      text('hint', TIPS[tip].text);
+      els.hint.classList.toggle('storm', !!TIPS[tip].storm);
+    }
     els.hint.classList.toggle('on', on);
   }
 

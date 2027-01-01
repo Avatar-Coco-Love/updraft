@@ -3,6 +3,7 @@
 // Shared shapes, passed to every module:
 //   game = { alt, light, flame, time, motes,   // saved (metres, count, level, seconds, count)
 //            flock,                         // saved: lanterns that have joined; always 0 until they exist
+//            rode,                          // saved: { gust, bolt }, how many of each the player let go for
 //            fuel,                          // saved: 0..1 strength of the burning flame
 //            holding, boost, speed, x, tilt,   // live: bool, 0..1 eased hold, m/s up, screen px, radians
 //            sway,                          // live: sway phase, radians
@@ -33,7 +34,7 @@
   U.config = {
     saveKey: 'updraft.save.v1',
     pxPerMetre: 30,
-    topAlt: 10000,
+    topAlt: 8500,
 
     idleSpeed: 0.95,       // m/s at flame level 0
     holdMultiplier: 3,     // speed multiplier at full boost
@@ -66,7 +67,7 @@
     },
     wind: {
       breeze: 9,           // px/s the calm air carries it; wanders left and right over minutes
-      gust: 24,            // px/s sideways for each m/s of a gust's push (see layers)
+      gust: 18,            // px/s sideways for each m/s of a gust's push (see layers)
       catchUp: 0.45,       // seconds for the lantern to take up the wind's speed
       lean: 0.22,          // radians it leans in the strongest gust
       camera: 0.55,        // seconds the camera trails behind; higher = gusts throw it further off centre
@@ -85,18 +86,20 @@
     rainRest: 0.45,        // heavy rain: -45% recovery while drifting
 
     // Weather. Every danger is announced, and only hurts as much as you are holding.
-    gustWarn: 2.0,         // seconds of warning
-    gustHit: 1.5,          // seconds of wind
-    boltWarn: 1.7,
+    gustWarn: 3.0,         // seconds of warning
+    gustHit: 5.0,          // seconds of wind, which comes in swells
+    boltWarn: 2.2,
     boltHit: 0.9,          // the strike lands at the start of this; the rest is afterglow
     driftPush: 0.25,       // share of a gust's push felt while drifting
     driftCost: 0.12,       // share of a hit's fuel cost felt while drifting
+    lessons: 2,            // until the player has let go for this many gusts (and bolts), the hint
+                           // shows every time and that danger cannot put the flame out
     calmAfterRelight: 7,   // seconds without events after the flame relights
     sinkTime: [3, 6],      // seconds to sink: shortest, longest
 
     // The ending starts by itself at the foot of the Stars. Times are seconds from there.
     ending: {
-      alt: 9650,           // where the last glide comes to rest
+      alt: 8150,           // where the last glide comes to rest
       glide: 8,            // the glide is over
       gather: 6.5,         // the lantern starts to gather into a point of light
       scatter: 8.3,        // the light scatters into stars
@@ -116,14 +119,13 @@
         weather: { every: 26, bolts: 0, push: 5, gust: 0.3, bolt: 0, rain: 0, deadly: false } },
       { name: 'Rain Belt',   start: 2800, moteValue: 3,
         sky: ['#1b2a44', '#33506b', '#61808f'], cloud: '#7f95a6', cloudAmount: 0.8,  stars: 0,
-        weather: { every: 17, bolts: 0, push: 9, gust: 0.4, bolt: 0, rain: 1, deadly: true } },
+        weather: { every: 19, bolts: 0, push: 9, gust: 0.4, bolt: 0, rain: 1, deadly: true } },
       { name: 'Storm Crown', start: 4800, moteValue: 5,
         sky: ['#0e0f26', '#2a2350', '#58406f'], cloud: '#54486f', cloudAmount: 0.9,  stars: 0.05,
-        weather: { every: 13, bolts: 0.45, push: 13, gust: 0.4, bolt: 0.45, rain: 0.7, deadly: true } },
+        weather: { every: 15, bolts: 0.45, push: 13, gust: 0.4, bolt: 0.45, rain: 0.7, deadly: true } },
       { name: 'Aurora',      start: 7000, moteValue: 8,
-        sky: ['#050b24', '#0c2b4a', '#1c6a70'], cloud: '#2c6f7c', cloudAmount: 0.2,  stars: 0.8,
-        weather: { every: 20, bolts: 0, push: 13, gust: 0.45, bolt: 0, rain: 0, deadly: true } },
-      { name: 'Stars',       start: 9200, moteValue: 12,
+        sky: ['#050b24', '#0c2b4a', '#1c6a70'], cloud: '#2c6f7c', cloudAmount: 0.2,  stars: 0.8 },
+      { name: 'Stars',       start: 7700, moteValue: 12,
         sky: ['#02030f', '#070a24', '#171a44'], cloud: '#2a2c5c', cloudAmount: 0.05, stars: 1 },
     ],
   };

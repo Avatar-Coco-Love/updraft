@@ -121,6 +121,7 @@
   let head = 0, lit = 0, leader = 0, boltX = 0, boltSide = 1, boltSeed = null;
   let struck = null, age = 9;                      // seed of the last strike, seconds since
   let charging = false, lastX = null, driftX = 0;  // bolt warning last frame; lantern's sideways px/s
+  let cue = 0, cueHeld = 0, cueSize = 1;           // the warning ring: strength, 0..1 in danger, 1..0 closing in
   let veil = 0, fallRun = 0;
   let bolt = null;
 
@@ -285,7 +286,7 @@
     rainRun = rain > 0.01 ? rainRun + dt : 0;
 
     if (gust) blowSide = W.side < 0 ? -1 : 1;
-    press = ease(press, gust ? (warn ? 0.2 + 0.72 * smooth(0, 1, W.k) : 1 - smooth(0.35, 1, W.k)) : 0, gust ? 9 : 3, dt);
+    press = ease(press, gust ? (warn ? 0.2 + 0.72 * smooth(0, 1, W.k) : 1 - smooth(0.75, 1, W.k)) : 0, gust ? 9 : 3, dt);
     gather = gust && warn ? ease(gather, W.k, 12, dt) : ease(gather, 0, 9, dt);
     const hit = gust && !warn;
     blow = ease(blow, hit ? clamp(W.wind) : 0, hit ? 14 : 5, dt);
@@ -305,7 +306,7 @@
     }
     if (strike && warn) {
       boltX = ease(boltX, aim(view, game), 1.5 + W.k * 7, dt);      // follow the lantern, then commit
-      const pulse = calm.matches ? 0.7 : 0.62 - 0.38 * Math.cos(W.k * TAU * 2);   // two slow pulses in 1.7 s
+      const pulse = calm.matches ? 0.7 : 0.62 - 0.38 * Math.cos(W.k * TAU * 2);   // two slow pulses
       lit = ease(lit, (0.25 + 0.75 * W.k) * pulse, 14, dt);
       leader = ease(leader, smooth(0.5, 1, W.k), 14, dt);
     } else {
@@ -318,6 +319,13 @@
     charging = strike && warn;
     if (((strike && !warn) || fatal) && struck !== boltSeed) { struck = boltSeed; age = 0; } else age += dt;
 
+    // Gone as soon as the danger is: a bolt's ring must not outlast its strike.
+    const near = (gust && W.k < (warn ? 2 : 0.85)) || (strike && warn);
+    if (near && cue < 0.02) cueHeld = game.holding ? 1 : 0;
+    cue = ease(cue, near ? 1 : 0, 7, dt);
+    if (near) cueSize = warn ? 1 - W.k : 0;
+    cueHeld = ease(cueHeld, game.holding ? 1 : 0, 12, dt);
+
     const sink = clamp(game.sink || 0);
     veil = ease(veil, game.out ? smooth(0, 0.28, sink) * (1 - smooth(0.7, 0.97, sink)) : 0, 9, dt);
     fallRun = veil > 0.005 ? fallRun + dt * (calm.matches ? 0.35 : 1) : 0;
@@ -328,8 +336,28 @@
     return Math.min(view.w - 32 * s, Math.max(32 * s, x));
   }
 
+  // A ring that closes on the lantern as danger nears: coral and heavy while the player
+  // is holding, thin and pale once they have let go.
+  function drawCue(ctx, view, game, t) {
+    const s = view.scale, r = (66 + 95 * cueSize + Math.sin(t * 9) * 2.5 * cueHeld) * s;
+    const color = 'rgb(' + [[190, 255], [222, 120], [255, 82]].map(([a, b]) => Math.round(lerp(a, b, cueHeld))) + ')';
+    ctx.beginPath();
+    ctx.arc(game.x, view.lanternY, r, 0, TAU);
+    for (const [width, style, alpha] of [[5, '#1b1230', 0.35], [2, color, 1]]) {
+      ctx.lineWidth = (width + 3.5 * cueHeld) * s;
+      ctx.strokeStyle = style;
+      ctx.globalAlpha = cue * alpha * lerp(0.6, 1, cueHeld);
+      ctx.stroke();
+    }
+  }
+
   function drawBack(ctx, view, game, t, dt) {
     update(view, game, dt);
+    if (press > 0.01) {                            // the whole sky darkens under a storm
+      ctx.globalAlpha = press * 0.34;
+      ctx.fillStyle = '#141a33';
+      ctx.fillRect(0, 0, view.w, view.h);
+    }
     if (rain > 0.01) drawRain(ctx, view, game.cam, farDrop, Math.round(rain * Math.min(260, 90 + view.w * view.h / 4200)), 1050, 0.8, 0.6 * Math.min(1, rain * 2), 11);
     if (press > 0.01) drawShelf(ctx, view, game.cam, t);
     if (gather > 0.01) facing(ctx, view, () => drawGather(ctx, view, t));
@@ -338,9 +366,10 @@
     ctx.globalAlpha = 1;
   }
 
-  function drawFront(ctx, view, game) {
+  function drawFront(ctx, view, game, t) {
     if (rain > 0.01) drawRain(ctx, view, game.cam, nearDrop, Math.round(rain * Math.min(22, 8 + view.w / 80)), 1700, 1, 0.3 * Math.min(1, rain * 2), 31);
     if (blow > 0.01) facing(ctx, view, () => drawBlow(ctx, view, true));
+    if (cue > 0.01 && !game.trailer) drawCue(ctx, view, game, t);
     if (veil > 0.005) {
       const r = 2 * Math.hypot(Math.max(game.x, view.w - game.x), Math.max(view.lanternY, view.h - view.lanternY));
       const s = view.scale, n = Math.round(8 + view.w / 180);

@@ -8,6 +8,7 @@
   let wait = null;      // seconds until the next event; null = not scheduled yet
   let event = null;     // the layer weather the current event started with
   let clock = 0;        // seconds into the current stage
+  let heldFor = 0;      // seconds of the current gust spent holding
   let fall = null;      // { from, to, seconds } while sinking
   let rainClock = Math.random() * 100;
 
@@ -24,8 +25,11 @@
     event = null;
   }
 
+  // Still learning this danger: see `lessons` in config.js.
+  const learning = (game, kind) => game.rode[kind] < C.lessons;
+
   function hurt(game, amount) {
-    if (event.deadly) {
+    if (event.deadly && !learning(game, game.weather.kind)) {
       game.fuel = Math.max(0, game.fuel - amount);
       if (game.fuel === 0) goOut(game);
     } else {
@@ -67,13 +71,14 @@
 
   function stepEvent(game, w, dt) {
     const W = game.weather;
+    if (W.kind && !w) endEvent(W);   // risen out of the storm into a calm layer
     if (!W.kind) {
       if (!w) { wait = null; return; }
       if (wait === null) schedule(w);
       wait -= dt;
       if (wait > 0) return;
       event = w;
-      clock = 0;
+      clock = heldFor = 0;
       W.kind = Math.random() < w.bolts ? 'bolt' : 'gust';
       W.stage = 'warn';
       W.side = Math.random() < 0.5 ? -1 : 1;
@@ -91,17 +96,26 @@
       clock = 0;
       W.stage = 'hit';
       W.k = 0;
-      if (bolt) hurt(game, event.bolt * exposure(game));
+      if (bolt) {
+        if (exposure(game) < 0.4) game.rode.bolt++;
+        hurt(game, event.bolt * exposure(game));
+      }
       return;
     }
-    if (!bolt) hurt(game, event.gust * exposure(game) * dt / length);
-    if (W.kind && W.k >= 1) endEvent(W);
+    if (!bolt) {
+      if (game.holding) heldFor += dt;
+      hurt(game, event.gust * exposure(game) * dt / length);
+    }
+    if (!W.kind || W.k < 1) return;      // a hit that put the flame out has already ended
+    if (!bolt && heldFor < 0.3 * length) game.rode.gust++;
+    endEvent(W);
   }
 
   function windNow(W) {
     if (W.kind !== 'gust') return 0;
     if (W.stage === 'warn') return 0.15 * smooth(0.3, 1, W.k);
-    return Math.max(0.15 * (1 - W.k), smooth(0, 0.15, W.k) * smooth(1, 0.6, W.k));
+    const swell = 0.72 + 0.28 * Math.cos((W.k - 0.12) * 2 * Math.PI * 2.5);   // three surges
+    return Math.max(0.15 * (1 - W.k), smooth(0, 0.1, W.k) * smooth(1, 0.8, W.k) * swell);
   }
 
   function step(game, dt) {
@@ -144,5 +158,5 @@
   const restingAlt = (game) => (fall ? fall.to : game.ending ? U.ending.starsStart : game.alt);
   const restingFuel = (game) => (fall ? 1 : game.fuel);
 
-  U.storm = { create, reset, step, push, sidePush, lift, restingAlt, restingFuel };
+  U.storm = { create, reset, step, learning, push, sidePush, lift, restingAlt, restingFuel };
 })(window.Updraft = window.Updraft || {});

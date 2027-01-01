@@ -80,6 +80,8 @@ body {
   transition: opacity .7s;
 }
 .hint.on { opacity: 1; transition-duration: .2s; animation: breathe 2.8s ease-in-out infinite; }
+/* Storm tips sit in the open sky, clear of the player's thumb. */
+.hint.storm { top: 34%; bottom: auto; font-size: 30px; font-style: normal; }
 @keyframes breathe { 50% { opacity: .88; } }
 
 /* How strongly the flame is burning. */
@@ -250,6 +252,7 @@ body {
   .flame { min-height: 56px; bottom: calc(env(safe-area-inset-bottom) + 10px); padding-block: 5px; }
   .fuel { bottom: calc(env(safe-area-inset-bottom) + 74px); }
   .hint { top: calc(env(safe-area-inset-top) + 16px); bottom: auto; }
+  .hint.storm { font-size: 24px; }
   .end { bottom: calc(env(safe-area-inset-bottom) + 10px); }
   .end h1 { font-size: 25px; }
   .end dl { margin: 6px 0 9px; }

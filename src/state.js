@@ -6,6 +6,8 @@
   const num = (v, min, max, fallback) =>
     typeof v === 'number' && Number.isFinite(v) ? Math.min(max, Math.max(min, v)) : fallback;
 
+  const count = (v) => Math.floor(num(v, 0, 1e6, 0));
+
   function create(saved) {
     const s = saved && typeof saved === 'object' ? saved : {};
     return {
@@ -15,6 +17,7 @@
       time: num(s.time, 0, 1e9, 0),
       motes: Math.floor(num(s.motes, 0, 1e9, 0)),
       flock: Math.floor(num(s.flock, 0, 1e6, 0)),
+      rode: { gust: count(s.rode && s.rode.gust), bolt: count(s.rode && s.rode.bolt) },
       fuel: num(s.fuel, C.fuelEmbers, 1, 1),
       holding: false, boost: 0, speed: 0, x: 0, tilt: 0, sway: 0,
       wander: 0, slide: 0, cam: 0,
@@ -23,9 +26,19 @@
     };
   }
 
+  // Saves from before the Aurora was shortened (no version) had it from 7,000 to 9,200 m.
+  // Keep the same share of the Aurora climbed, and finished climbs finished.
+  function migrate(s) {
+    if (s && !s.version && s.alt > 7000) {
+      const stars = U.ending.starsStart;
+      s.alt = s.alt >= 9200 ? stars : 7000 + (s.alt - 7000) / 2200 * (stars - 7000);
+    }
+    return s;
+  }
+
   function load() {
     try {
-      return create(JSON.parse(localStorage.getItem(C.saveKey)));
+      return create(migrate(JSON.parse(localStorage.getItem(C.saveKey))));
     } catch (e) {
       return create(null);   // storage blocked, or the save is unreadable
     }
@@ -34,9 +47,10 @@
   function save(game) {
     try {
       localStorage.setItem(C.saveKey, JSON.stringify({
+        version: 2,
         alt: U.storm.restingAlt(game), fuel: U.storm.restingFuel(game),
         light: game.light, flame: game.flame, time: game.time, motes: game.motes,
-        flock: game.flock,
+        flock: game.flock, rode: game.rode,
       }));
       return true;
     } catch (e) {
