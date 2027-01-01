@@ -8,15 +8,19 @@
 
   const count = (v) => Math.floor(num(v, 0, 1e6, 0));
 
+  // Places in lost.alts, each at most once.
+  const freedIn = (list) => (Array.isArray(list) ? C.lost.alts.map((alt, i) => i).filter((i) => list.includes(i)) : []);
+
   function create(saved) {
     const s = saved && typeof saved === 'object' ? saved : {};
+    const freed = freedIn(s.freed);
     return {
       alt: num(s.alt, 0, C.topAlt, 0),
       light: Math.floor(num(s.light, 0, 1e9, 0)),
       flame: Math.floor(num(s.flame, 0, 200, 0)),
       time: num(s.time, 0, 1e9, 0),
       motes: Math.floor(num(s.motes, 0, 1e9, 0)),
-      flock: Math.floor(num(s.flock, 0, 1e6, 0)),
+      freed, flock: freed.length, magnet: 0,
       rode: { gust: count(s.rode && s.rode.gust), bolt: count(s.rode && s.rode.bolt) },
       fuel: num(s.fuel, C.fuelEmbers, 1, 1),
       holding: false, boost: 0, speed: 0, x: 0, tilt: 0, sway: 0,
@@ -50,7 +54,7 @@
         version: 2,
         alt: U.storm.restingAlt(game), fuel: U.storm.restingFuel(game),
         light: game.light, flame: game.flame, time: game.time, motes: game.motes,
-        flock: game.flock, rode: game.rode,
+        freed: game.freed, rode: game.rode,
       }));
       return true;
     } catch (e) {
@@ -99,7 +103,7 @@
     game.x = view.cx + game.wander - game.cam + Math.sin(game.sway) * sway;
     game.tilt = Math.cos(game.sway) * S.tilt * still * (1 - 0.35 * game.boost)
       + gale * W.lean                                                 // leans the way it is blown
-      + Math.sin(game.time * 13) * 0.08 * game.weather.wind           // shudders in a gust
+      + Math.sin(game.time * 13) * 0.08 * game.weather.wind * game.weather.force           // shudders in a gust
       + Math.sin(game.time * 2.2) * 0.12 * Math.sin(Math.PI * game.sink);
   }
 

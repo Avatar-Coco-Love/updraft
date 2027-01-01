@@ -92,8 +92,9 @@
   // Draws nearby motes closer, more the nearer they are, until they can be caught.
   function attract(dt, view, game, t) {
     const D = C.pull.drift, H = C.pull.hold, mix = (a, b) => a + (b - a) * game.boost;
-    const reach = mix(D.reach, H.reach) * sizeOf(view), reachAlt = reach / C.pxPerMetre + 1;
-    const speed = mix(D.strength, H.strength) * U.state.speedAt(game.flame, 0) * C.pxPerMetre;
+    const M = C.pull.magnet, magnet = U.fireflies.pull(game), draw = (a, b) => a + (b - a) * magnet;
+    const reach = draw(mix(D.reach, H.reach), M.reach) * sizeOf(view), reachAlt = reach / C.pxPerMetre + 1;
+    const speed = draw(mix(D.strength, H.strength), M.strength) * U.state.speedAt(game.flame, 0) * C.pxPerMetre;
     const side = reach + C.moteColumn * sizeOf(view);   // a mote may have been drawn out of its column
     eachCell(view, game, game.alt - reachAlt, game.alt + reachAlt, game.x - side, game.x + side, (c) => {
       if (caught.has(c) || pulling.has(c)) return;

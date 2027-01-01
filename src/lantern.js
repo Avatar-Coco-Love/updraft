@@ -31,7 +31,7 @@
     return taper * Math.pow(1 - Math.pow(1 - Math.min(1, v / 0.27), 2.5), 0.45);
   }
 
-  let body = null, dark = null, bodyKey = 0;
+  let body = null, dark = null, small = null, smallDark = null, bodyKey = 0;
   function bakeBody(res) {
     body = A.pixels(BOX.w * res, BOX.h * res, (px, py, out) => {
       const x = BOX.x + (px + 0.5) / res, y = BOX.y + (py + 0.5) / res;
@@ -75,6 +75,23 @@
     g.fillStyle = '#2c2238';
     g.fillRect(0, 0, dark.width, dark.height);
   }
+  // Bakes the paper for this screen, if it has not been yet.
+  function bake(view) {
+    const res = Math.min(6, Math.ceil(view.scale * Math.min(3, window.devicePixelRatio || 1) * 1.25));
+    if (body && bodyKey === res) return;
+    bodyKey = res;
+    bakeBody(res);
+    bakeDark();
+    small = half(body);
+    smallDark = half(dark);
+  }
+  // Half-size copies, so the little lanterns stay smooth.
+  function half(img) {
+    const c = A.canvas(Math.ceil(img.width / 2), Math.ceil(img.height / 2)), g = c.getContext('2d');
+    g.imageSmoothingQuality = 'high';
+    g.drawImage(img, 0, 0, c.width, c.height);
+    return c;
+  }
   const hash2 = (n) => A.hash(n + 50, 3);
 
   // One teardrop of fire, base at (0, 0), leaning by sway.
@@ -104,8 +121,7 @@
     // A weak flame gutters: deeper, quicker dips as it runs low.
     const gutter = 1 - (1 - lit) * 0.45 * A.noise(t * 11, 31);
     const power = flicker * (1 + boost * 0.35 + level * 0.15) * lit * gutter;
-    const res = Math.min(6, Math.ceil(view.scale * Math.min(3, window.devicePixelRatio || 1) * 1.25));
-    if (!body || bodyKey !== res) { bakeBody(res); bakeDark(); bodyKey = res; }
+    bake(view);
 
     ctx.save();
     ctx.translate(game.x, view.lanternY + Math.sin(t * 1.1) * 2 * s);
@@ -172,6 +188,32 @@
     ctx.restore();
   }
 
+  // Another, smaller lantern. lit: 0 dark paper, 1 burning. Its middle is at (x, y).
+  function drawSmall(ctx, view, x, y, size, tilt, lit, t, seed) {
+    bake(view);
+    const s = view.scale * size, power = lit * (0.88 + 0.12 * Math.sin(t * 6 + seed * 4) * A.noise(t * 3, seed + 60));
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.globalAlpha = 0.4 * power;
+    A.blit(ctx, wide, 0, 6 * s, 240 * s, 240 * s);
+    ctx.globalCompositeOperation = 'lighter';
+    ctx.globalAlpha = 0.4 * power;
+    A.blit(ctx, inner, 0, 6 * s, 170 * s, 180 * s);
+    ctx.globalCompositeOperation = 'source-over';
+    ctx.rotate(tilt);
+    ctx.scale(s, s);
+    ctx.globalAlpha = 1;
+    ctx.drawImage(small, BOX.x, BOX.y, BOX.w, BOX.h);
+    if (lit < 0.98) {
+      ctx.globalAlpha = 1 - lit;
+      ctx.drawImage(smallDark, BOX.x, BOX.y, BOX.w, BOX.h);
+    }
+    ctx.globalAlpha = 0.9 * power;
+    A.blit(ctx, hot, 0, 19, 46, 52);
+    A.blit(ctx, hot, 0, 39, 15, 24);
+    ctx.restore();
+  }
+
   function drawMote(ctx, x, y, r, t, seed) {
     const phase = (seed || 0) * 12.9898, pulse = 0.88 + 0.12 * Math.sin(t * 2.3 + phase);
     // Plum shade then amber, normally blended: reads on pale cloud and dark sky alike.
@@ -194,5 +236,5 @@
     ctx.globalAlpha = 1;
   }
 
-  U.lantern = { draw, drawMote };
+  U.lantern = { draw, drawSmall, drawMote };
 })(window.Updraft = window.Updraft || {});

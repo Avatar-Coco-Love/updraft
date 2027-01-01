@@ -12,11 +12,18 @@
   const TIPS = {
     out:  { text: 'The flame is out. Sinking\u2026', left: Infinity },
     gust: { text: 'Storm wind! Let go!', storm: true, left: Infinity },
+    breeze: { text: 'A breeze! Let go!', storm: true, left: Infinity },
     bolt: { text: 'Lightning! Let go!', storm: true, left: Infinity },
     safe: { text: 'Good. Drift until it passes', storm: true, left: Infinity },
     rest: { text: 'Let go to rest and gather light', left: 2 },
+    lost: { text: 'A lost lantern! Let go beside it', left: 3 },
+    joined: { text: 'It joins you, and gathers light', left: 1 },
+    flies: { text: 'Fireflies! Float through them', left: 2 },
+    magnet: { text: 'Fireflies draw light to you', left: 1 },
     hold: { text: 'Hold to rise', left: 1 },
   };
+  const FIRST_TIPS = {};                // how often each meadow tip shows on a new climb
+  for (const key of ['hold', 'lost', 'joined', 'flies', 'magnet']) FIRST_TIPS[key] = TIPS[key].left;
   let remind = false, danger = false;   // show the next storm tip anyway; one is showing now
   let root, button, bar, end, again, els, tip = '', layer = -1;
   const shown = {};
@@ -121,10 +128,10 @@
     const W = game.weather;
     if (game.ending) return '';
     if (game.out) return 'out';
-    if (danger) return game.holding ? W.kind : 'safe';
+    if (danger) return !game.holding ? 'safe' : W.force < 1 ? 'breeze' : W.kind;
     if (game.holding && game.fuel < U.config.fuelLow) return 'rest';
     if (!game.holding && game.alt < 40) return 'hold';
-    return '';
+    return U.flock.tip() || U.fireflies.tip(game);
   }
 
   function updateTip(game) {
@@ -176,7 +183,7 @@
   // The lantern was moved elsewhere: name its layer again, and teach a new climb.
   function restart() {
     layer = -1;
-    TIPS.hold.left = 1;
+    for (const key in FIRST_TIPS) TIPS[key].left = FIRST_TIPS[key];
   }
 
   function bought() {

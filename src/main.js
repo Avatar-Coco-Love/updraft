@@ -14,6 +14,7 @@
   const debug = params.get('debug') === '1';
   const throwaway = debug || Number.isFinite(startAlt);
   const game = throwaway ? U.state.create({ alt: startAlt }) : U.state.load();
+  if (throwaway) arrive(game.alt);
   game.trailer = params.get('trailer') === '1';
 
   const save = () => { if (!throwaway) U.state.save(game); };
@@ -28,7 +29,17 @@
   function moved() {
     U.storm.reset(game);
     U.motes.restart();
+    U.flock.restart();
+    U.fireflies.restart();
     U.hud.restart();
+  }
+
+  // Testing only: what the climb up to here would have taught, and nothing from above it.
+  function arrive(alt) {
+    game.freed = game.freed.filter((i) => C.lost.alts[i] < alt);
+    game.flock = game.freed.length;
+    game.magnet = 0;
+    game.rode = { gust: alt >= C.layers[1].start ? C.lessons.gust : 0, bolt: 0 };
   }
 
   // Debug only: jump to an altitude, keeping light and upgrades.
@@ -37,6 +48,7 @@
     game.ending = null;
     game.alt = alt;
     game.fuel = 1;
+    arrive(alt);
     moved();
   }
 
@@ -82,10 +94,14 @@
     game.holding = U.input.holding();
     U.state.step(game, view, dt);
     U.motes.update(dt, view, game, t);
+    U.flock.update(dt, view, game, t);
+    U.fireflies.update(dt, view, game);
 
     U.sky.draw(ctx, view, game, t, dt);
     U.weather.drawBack(ctx, view, game, t, dt);
     U.motes.draw(ctx, view, game, t);
+    U.flock.draw(ctx, view, game, t);
+    U.fireflies.draw(ctx, view, game, t);
     U.particles.update(dt, view, game, t);
     U.particles.draw(ctx, view, game, t);
     U.lantern.draw(ctx, view, game, t);

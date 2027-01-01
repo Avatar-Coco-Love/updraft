@@ -116,7 +116,7 @@
   // ---------- private, eased state ----------
 
   let rain = 0, rainRun = 0;                       // strength, seconds of falling
-  let press = 0, gather = 0, blow = 0, blowRun = 0;  // shelf, warning lines, racing lines
+  let press = 0, gather = 0, blow = 0, blowRun = 0, force = 1;  // shelf, warning lines, racing lines
   let blowSide = -1, lastCam = null;               // the way the lines blow; camera last frame
   let head = 0, lit = 0, leader = 0, boltX = 0, boltSide = 1, boltSeed = null;
   let struck = null, age = 9;                      // seed of the last strike, seconds since
@@ -168,7 +168,7 @@
       if (grow <= 0.02) continue;
       const z = (0.62 + hash(i, 62) * 0.35) * s, show = grow * (2 - grow);
       const x = (i + 0.5 + (hash(i, 63) - 0.5) * 0.5) / n * view.w + Math.sin(t * 1.3 + i * 2) * 7 * s;
-      ctx.globalAlpha = Math.min(1, gather * 2) * 0.9;
+      ctx.globalAlpha = Math.min(1, gather * 2) * 0.9 * force;
       ctx.drawImage(winds[i % 3], 0, 0, WW, WH * show, x - WW * z / 2, view.h * 0.06 + (hash(i, 64) * 70 + blowRun * 900) * s,
         WW * z, WH * show * z);
     }
@@ -285,11 +285,11 @@
     rain = ease(rain, W.rain, 4, dt);
     rainRun = rain > 0.01 ? rainRun + dt : 0;
 
-    if (gust) blowSide = W.side < 0 ? -1 : 1;
-    press = ease(press, gust ? (warn ? 0.2 + 0.72 * smooth(0, 1, W.k) : 1 - smooth(0.75, 1, W.k)) : 0, gust ? 9 : 3, dt);
+    if (gust) { blowSide = W.side < 0 ? -1 : 1; force = W.force; }
+    press = ease(press, gust ? W.force * (warn ? 0.2 + 0.72 * smooth(0, 1, W.k) : 1 - smooth(0.75, 1, W.k)) : 0, gust ? 9 : 3, dt);
     gather = gust && warn ? ease(gather, W.k, 12, dt) : ease(gather, 0, 9, dt);
     const hit = gust && !warn;
-    blow = ease(blow, hit ? clamp(W.wind) : 0, hit ? 14 : 5, dt);
+    blow = ease(blow, hit ? clamp(W.wind) * W.force : 0, hit ? 14 : 5, dt);
     blowRun = hit || blow > 0.01 ? blowRun + dt : 0;
 
     if (dt > 0) {

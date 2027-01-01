@@ -51,6 +51,22 @@
     }
   }
 
+  // A little light flying to the lantern, from one of its flock.
+  function gift(x, y) {
+    spawn(FLASH, x, y, 0, 0, 0.5, 60 * scale);
+    for (let i = 0; i < 5; i++) {
+      const p = spawn(FLOW, x, y, rnd(-26, 26) * scale, rnd(-30, 10) * scale, rnd(0.7, 0.9), rnd(10, 16) * scale);
+      p.age = -i * 0.05;
+    }
+  }
+
+  // One soft point of light, for other files to draw with.
+  function glint(ctx, x, y, size, alpha) {
+    ctx.globalAlpha = alpha;
+    A.blit(ctx, spark, x, y, size * 1.5, size * 1.5);
+    A.blit(ctx, core, x, y, size * 0.6, size * 0.6);
+  }
+
   function update(dt, view, game) {
     dt = Math.min(dt, 0.1);
     // Particles live in screen px, so the camera's move slides them all the other way.
@@ -125,5 +141,5 @@
     ctx.globalCompositeOperation = 'source-over';
   }
 
-  U.particles = { update, draw, burst };
+  U.particles = { update, draw, burst, gift, glint };
 })(window.Updraft = window.Updraft || {});

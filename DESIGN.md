@@ -9,7 +9,7 @@
 4. Spend light on upgrades:
    - **Flame:** rise speed.
    - **Paper Fins** (planned, 2 or 3 levels, unlocks in the Cloud Sea): gentle steering. See Sideways movement.
-   - Lanterns are not bought: you free lost ones on the way up (planned). They join your flock, trail behind you, and earn light passively.
+   - Lanterns are not bought: you free lost ones on the way up. They join your flock, trail behind you, and each earns one mote's worth of light every 25 seconds while you play.
 
 ## Sideways movement
 - **Calm by default.** The lantern sways slowly and clearly from side to side around the centre, and a faint breeze carries it along.
@@ -23,33 +23,38 @@ Each layer changes the sky colors, and its name shows briefly as a banner when y
 
 | # | Layer | Height | Mood | Signature | Now |
 |---|---|---|---|---|---|
-| 1 | **Dusk Meadow** | 0 to 1,000 m | Calm tutorial | Lost lanterns to free, which join the flock. Fireflies to collect. One very gentle first gust that teaches "let go!" | Calm climb only |
-| 2 | **Cloud Sea** | 1,000 to 2,800 m | First speed rush | Updraft rings that boost you, and bird flocks to avoid. **Paper Fins** unlock here | Gentle gusts, which teach letting go until the meadow does |
+| 1 | **Dusk Meadow** | 0 to 1,000 m | Calm tutorial | Lost lanterns to free, which join the flock. Fireflies to collect. One very gentle first gust that teaches "let go!" | Built: 4 lost lanterns, 4 firefly swarms, the first gust |
+| 2 | **Cloud Sea** | 1,000 to 2,800 m | First speed rush | Updraft rings that boost you, and bird flocks to avoid. **Paper Fins** unlock here | Gentle gusts, with no lesson unless the meadow's was missed |
 | 3 | **Rain Belt** | 2,800 to 4,800 m | Keep the flame alive | Rain dims the flame; warm ember pockets refill it | Rain and gusts |
 | 4 | **Storm Crown** | 4,800 to 7,000 m | The climax | The storm chases from below, with lightning strikes and warning flashes | Gusts, lightning, rain |
 | 5 | **Aurora** | 7,000 to 7,700 m | Calm reward, under 2 minutes | Aurora ribbons to ride for speed. Never any storms | Calm, short climb |
 | 6 | **Stars** | from 7,700 m | The ending | The constellation | Built |
+
+**The Dusk Meadow in detail**
+- **Lost lanterns** hang dark along the path, on a long thread or tangled with a kite. Being close warms one until it comes loose: under 2 seconds while drifting, much slower while holding. So letting go beside one is how you free it. One that is missed is simply left behind.
+- **Fireflies** float in the path. Touching a swarm gives the Spark Magnet.
+- **The first gust** comes once, a little past 400 m, and waits until you are holding so there is something to let go of. It looks and pushes about half as strong as a storm gust, and can't put the flame out.
 
 Rules for every signature:
 - It can be played with one thumb, and is announced before it matters.
 - Missing a good thing costs nothing. Hitting a bad thing costs flame or speed, never a game over.
 - Intense moments are short, and followed by a rest.
 
-### Buffs and debuffs (planned)
-Short, and always visible on the lantern itself. Each arrives with the layer that uses it.
+### Buffs and debuffs
+The Spark Magnet is built; the others are planned. Short, and always visible on the lantern itself. Each arrives with the layer that uses it.
 - **Tailwind** (from updraft rings and aurora ribbons): a few seconds of much faster rising that burns no flame.
-- **Spark magnet** (from fireflies): the lantern's pull on motes reaches much farther for a while.
+- **Spark Magnet** (from fireflies): for 15 seconds the lantern pulls in motes from much farther away. The fireflies circle the lantern and leave one by one as it runs out.
 - **Soaked** (from heavy rain): heavier, so it rises slower until an ember pocket or a dry spell dries it.
 
 ## Tension
 - **The flame is the fuel.** One strength, shown by the flame itself and a thin bar. Holding burns it and drifting restores it. A low flame lifts poorly, so short holds with rests beat holding on. Holding alone never puts it out; only weather can.
 - **Every danger is announced, and hurts as much as you are holding.** Let go in time and it does little.
-  - **Gusts** push down and sideways, and drain the flame. Being carried sideways costs nothing by itself. Gentle ones in the Cloud Sea teach the warning and can't put the flame out. They are dangerous in the Rain Belt and Storm Crown. A gust gives about 3 seconds of warning, then blows in swells for about 5.
+  - **Gusts** push down and sideways, and drain the flame. Being carried sideways costs nothing by itself. The first, in the Dusk Meadow, teaches the warning. Those in the Cloud Sea are gentle too, and neither can put the flame out. They are dangerous in the Rain Belt and Storm Crown. A gust gives about 3 seconds of warning, then blows in swells for about 5.
   - **Rain** (Rain Belt, Storm Crown) makes holding burn faster and resting slower.
   - **Lightning** (Storm Crown) builds as a glow in the cloud, then strikes once.
   - **The warning ring** closes in on the lantern before every gust and strike: thick and coral while you hold, thin and pale once you let go. The sky darkens under a gust too.
-  - **The first storms teach.** A large "Let go!" shows until you have let go for two gusts, and the same again for two lightning strikes. Until then that danger can't put the flame out.
-  - The Dusk Meadow, the Aurora and the Stars are calm.
+  - **The first storms teach.** A large "Let go!" shows until you have let go for one gust, which is normally the Dusk Meadow's, and again until you have let go for two lightning strikes. Until then that danger can't put the flame out.
+  - The Dusk Meadow is calm apart from its one gentle gust. The Aurora and the Stars are always calm.
 - If the flame goes out, you sink back to the start of the current layer but keep your light and upgrades. The flame then relights at full strength, and the motes on the way back up return.
 - No harsh game over.
 

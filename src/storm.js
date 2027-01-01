@@ -9,10 +9,11 @@
   let event = null;     // the layer weather the current event started with
   let clock = 0;        // seconds into the current stage
   let heldFor = 0;      // seconds of the current gust spent holding
+  let taught = false;   // the meadow's first gust has come
   let fall = null;      // { from, to, seconds } while sinking
   let rainClock = Math.random() * 100;
 
-  const create = () => ({ rain: 0, wind: 0, kind: '', stage: '', k: 0, side: 1, seed: 0 });
+  const create = () => ({ rain: 0, wind: 0, kind: '', stage: '', k: 0, force: 1, side: 1, seed: 0 });
   const layerOf = (game) => C.layers[U.layerIndexAt(game.alt)];
   const schedule = (w) => { wait = w.every * (0.7 + Math.random() * 0.6); };
 
@@ -26,7 +27,7 @@
   }
 
   // Still learning this danger: see `lessons` in config.js.
-  const learning = (game, kind) => game.rode[kind] < C.lessons;
+  const learning = (game, kind) => game.rode[kind] < C.lessons[kind];
 
   function hurt(game, amount) {
     if (event.deadly && !learning(game, game.weather.kind)) {
@@ -67,22 +68,38 @@
     game.sink = 0;
     fall = null;
     wait = null;
+    taught = false;
   }
 
-  function stepEvent(game, w, dt) {
-    const W = game.weather;
-    if (W.kind && !w) endEvent(W);   // risen out of the storm into a calm layer
+  // The meadow's one gentle gust. It starts during a good hold, so letting go means something.
+  function firstGustDue(game, first) {
+    if (!first || taught || !learning(game, 'gust') || game.alt < first.from || game.alt > first.by + 10) return false;
+    return game.alt >= first.by || (game.holding && game.boost > 0.7 && game.fuel > 0.5);
+  }
+
+  function beginEvent(W, w, kind) {
+    event = w;
+    clock = heldFor = 0;
+    W.kind = kind;
+    W.stage = 'warn';
+    W.force = w.force || 1;
+    W.side = Math.random() < 0.5 ? -1 : 1;
+    W.seed++;
+  }
+
+  function stepEvent(game, layer, dt) {
+    const W = game.weather, w = layer.weather, first = layer.firstGust;
+    if (W.kind && !w && event !== first) endEvent(W);   // risen out of the storm into a calm layer
+    if (!W.kind && firstGustDue(game, first)) {
+      taught = true;
+      beginEvent(W, first, 'gust');
+    }
     if (!W.kind) {
       if (!w) { wait = null; return; }
       if (wait === null) schedule(w);
       wait -= dt;
       if (wait > 0) return;
-      event = w;
-      clock = heldFor = 0;
-      W.kind = Math.random() < w.bolts ? 'bolt' : 'gust';
-      W.stage = 'warn';
-      W.side = Math.random() < 0.5 ? -1 : 1;
-      W.seed++;
+      beginEvent(W, w, Math.random() < w.bolts ? 'bolt' : 'gust');
       schedule(w);
     }
 
@@ -119,7 +136,7 @@
   }
 
   function step(game, dt) {
-    const W = game.weather, w = layerOf(game).weather;
+    const W = game.weather, layer = layerOf(game), w = layer.weather;
 
     // Showers come and go over about a minute, and swell in over a few seconds.
     rainClock += dt;
@@ -136,7 +153,7 @@
       } else {
         game.fuel = Math.min(1, game.fuel + C.fuelRest * (1 - C.rainRest * W.rain) * dt);
       }
-      stepEvent(game, w, dt);
+      stepEvent(game, layer, dt);
     }
     W.wind += (windNow(W) - W.wind) * (1 - Math.exp(-dt / 0.08));
   }

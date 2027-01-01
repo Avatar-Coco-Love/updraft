@@ -2,7 +2,9 @@
 //
 // Shared shapes, passed to every module:
 //   game = { alt, light, flame, time, motes,   // saved (metres, count, level, seconds, count)
-//            flock,                         // saved: lanterns that have joined; always 0 until they exist
+//            freed,                         // saved: which lost lanterns have been freed, as places in lost.alts
+//            flock,                         // live: how many lanterns follow, always freed.length
+//            magnet,                        // live: seconds left of the Spark Magnet
 //            rode,                          // saved: { gust, bolt }, how many of each the player let go for
 //            fuel,                          // saved: 0..1 strength of the burning flame
 //            holding, boost, speed, x, tilt,   // live: bool, 0..1 eased hold, m/s up, screen px, radians
@@ -20,6 +22,7 @@
 //               wind,       // 0..1 downward gust strength; a faint stir while warning, full on the hit
 //               kind,       // '' | 'gust' | 'bolt': the one event in progress
 //               stage, k,   // 'warn' | 'hit', and 0..1 progress through that stage
+//               force,      // 0..1 how stormy a gust looks; only the meadow's first is below 1
 //               side,       // -1 or 1: the way a gust blows, or which side a bolt comes down
 //               seed }      // integer, new for each event
 //   view = { w, h,       // canvas size in CSS px
@@ -55,6 +58,32 @@
     pull: {
       drift: { reach: 150, strength: 1.3 },
       hold:  { reach: 120, strength: 1.6 },
+      magnet: { reach: 340, strength: 4 },   // with the Spark Magnet, held or drifting
+    },
+
+    // Lost lanterns. Being within reach warms one until it comes loose. Sizes are CSS px
+    // on a 390px-wide play column. Saves refer to places in alts, so only add to its end.
+    lost: {
+      alts: [120, 300, 640, 860],
+      side: 30,            // how far beside the expected path they hang
+      reach: 160,
+      drift: 1.6,          // seconds to free one while drifting
+      hold: 4.5,           // seconds while holding, which is usually too slow
+      size: 0.5,           // of the player's lantern
+    },
+    // Each freed lantern earns one mote's worth of light at a steady pace.
+    flock: {
+      every: 25,           // seconds between its motes
+      first: 5,            // seconds to its first, so the player sees what it does
+      size: 0.4,
+      most: 18,            // most that are drawn
+    },
+    // Firefly swarms, which give the Spark Magnet. Sizes as above.
+    fireflies: {
+      alts: [205, 560, 745, 935],
+      seconds: 15,         // how long the magnet lasts
+      reach: 190,          // they drift toward the lantern from here
+      touch: 75,
     },
 
     // How the lantern moves sideways. All of its feel is tuned here.
@@ -92,8 +121,9 @@
     boltHit: 0.9,          // the strike lands at the start of this; the rest is afterglow
     driftPush: 0.25,       // share of a gust's push felt while drifting
     driftCost: 0.12,       // share of a hit's fuel cost felt while drifting
-    lessons: 2,            // until the player has let go for this many gusts (and bolts), the hint
-                           // shows every time and that danger cannot put the flame out
+    // Until the player has let go for this many, the hint shows every time and that danger
+    // cannot put the flame out. The Dusk Meadow's first gust is the gust lesson.
+    lessons: { gust: 1, bolt: 2 },
     calmAfterRelight: 7,   // seconds without events after the flame relights
     sinkTime: [3, 6],      // seconds to sink: shortest, longest
 
@@ -113,7 +143,10 @@
     // rain = heaviest shower, deadly = whether it can put the flame out.
     layers: [
       { name: 'Dusk Meadow', start: 0,    moteValue: 1,
-        sky: ['#2b2350', '#8a4a78', '#f0935e'], cloud: '#f2a58a', cloudAmount: 0.35, stars: 0.15 },
+        sky: ['#2b2350', '#8a4a78', '#f0935e'], cloud: '#f2a58a', cloudAmount: 0.35, stars: 0.15,
+        // The first gust of a climb. It waits for a hold from `from` up, so there is something to
+        // let go of, and comes anyway by `by`. push and gust as above.
+        firstGust: { from: 400, by: 470, push: 2.2, gust: 0.1, force: 0.5, deadly: false } },
       { name: 'Cloud Sea',   start: 1000, moteValue: 2,
         sky: ['#33457f', '#8f7fb5', '#f3c3ae'], cloud: '#ffe3d6', cloudAmount: 1.0,  stars: 0.1,
         weather: { every: 26, bolts: 0, push: 5, gust: 0.3, bolt: 0, rain: 0, deadly: false } },
