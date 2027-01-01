@@ -11,6 +11,7 @@ Solo entry by Cody for Asmongold's AI Game Jam (Jan 2027), with Claude as the bu
 - **`DESIGN.md` is the source of truth.** Don't add features that aren't in it without asking.
 - **Keep sessions focused on one task.**
 - **Use subagents for big or separate chunks of work** so the main conversation's context stays small. Give each one its own files and a clear contract, then check the combined result yourself.
+- **Merge finished work into `main` yourself** once a task is done and tested, then push. `main` is the live game, so never merge anything untested or half-done.
 - **Update "Current status" below at the end of every session.** Keep it short.
 
 ## How the code fits together
