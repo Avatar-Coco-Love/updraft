@@ -44,6 +44,7 @@
     fall = { from: game.alt, to, seconds: Math.min(C.sinkTime[1], Math.max(C.sinkTime[0], depth / 300)) };
     game.out = true;
     game.sink = game.tailwind = game.rush = 0;
+    U.soaked.reset(game);
     endEvent(game.weather);
   }
 
@@ -59,6 +60,7 @@
     fall = null;
     wait = C.calmAfterRelight;
     U.motes.reset();       // the way back up is lit again
+    U.embers.reset();
   }
 
   // Forgets any event or fall in progress, for when the lantern is moved elsewhere.
@@ -67,6 +69,7 @@
     game.weather.wind = game.weather.rain = 0;
     game.out = false;
     game.sink = game.tailwind = game.rush = game.jolt = 0;
+    U.soaked.reset(game);
     fall = null;
     wait = null;
     taught = false;
@@ -149,13 +152,19 @@
     if (game.out) {
       sink(game, dt);
     } else {
-      if (game.holding && U.tailwind.on(game)) {
+      U.soaked.step(game, w, dt);
+      if (game.warm > 0) {
+        U.embers.kindle(game, dt);
+      } else if (game.holding && U.tailwind.on(game)) {
         // the wind does the lifting, and no flame is burned
       } else if (game.holding) {
         const burn = C.fuelBurn * (1 + C.rainBurn * W.rain);
         game.fuel = Math.max(Math.min(game.fuel, C.fuelEmbers), game.fuel - burn * dt);
       } else {
-        game.fuel = Math.min(1, game.fuel + C.fuelRest * (1 - C.rainRest * W.rain) * dt);
+        // Rain keeps a resting flame low: it recovers up to this, and a stronger one is beaten down to it.
+        const most = 1 - (w && w.dim ? w.dim * W.rain : 0);
+        if (game.fuel < most) game.fuel = Math.min(most, game.fuel + C.fuelRest * (1 - C.rainRest * W.rain) * dt);
+        else game.fuel = Math.max(most, game.fuel - C.rainDim * dt);
       }
       stepEvent(game, layer, dt);
     }
@@ -171,6 +180,12 @@
   const sidePush = (game) => event && game.weather.kind === 'gust'
     ? event.push * game.weather.wind * game.weather.side : 0;
 
+  // The rain is holding the flame down.
+  const dimmed = (game) => {
+    const w = layerOf(game).weather;
+    return !!(w && w.dim) && game.weather.rain > 0.4;
+  };
+
   // How much of a hold turns into lift: all of it until the flame runs low.
   const lift = (game) => game.boost * clamp(game.fuel / C.fuelLow);
 
@@ -179,5 +194,5 @@
   const restingAlt = (game) => (fall ? fall.to : game.ending ? U.ending.starsStart : game.alt);
   const restingFuel = (game) => (fall ? 1 : game.fuel);
 
-  U.storm = { create, reset, step, learning, exposed, exposure, push, sidePush, lift, restingAlt, restingFuel };
+  U.storm = { create, reset, step, learning, exposed, exposure, push, sidePush, dimmed, lift, restingAlt, restingFuel };
 })(window.Updraft = window.Updraft || {});

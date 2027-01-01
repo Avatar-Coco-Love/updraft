@@ -34,6 +34,7 @@
     U.fireflies.restart();
     U.rings.restart();
     U.birds.restart();
+    U.embers.restart();
     U.hud.restart();
   }
 
@@ -105,6 +106,7 @@
     U.fireflies.update(dt, view, game);
     U.rings.update(dt, view, game);
     U.birds.update(dt, view, game, t);
+    U.embers.update(dt, view, game);
 
     const zoom = U.tailwind.zoom(game);            // never below 1, so the edges stay covered
     ctx.save();
@@ -114,12 +116,14 @@
     U.weather.drawBack(ctx, view, game, t, dt);
     U.tailwind.drawBack(ctx, view, game, t);
     U.rings.drawBack(ctx, view, game, t);
+    U.embers.draw(ctx, view, game, t);
     U.motes.draw(ctx, view, game, t);
     U.flock.draw(ctx, view, game, t);
     U.fireflies.draw(ctx, view, game, t);
     U.particles.update(dt, view, game, t);
     U.particles.draw(ctx, view, game, t);
     U.lantern.draw(ctx, view, game, t);
+    U.soaked.draw(ctx, view, game, t);
     U.rings.drawFront(ctx, view, game, t);
     U.birds.draw(ctx, view, game, t);
     U.tailwind.drawFront(ctx, view, game, t);

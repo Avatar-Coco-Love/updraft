@@ -28,11 +28,14 @@
     ring: { text: 'An updraft ring! Rise through it', left: 2 },
     tailwind: { text: 'Tailwind! It burns no flame', left: 1 },
     birds: { text: 'Birds! Let go and let them pass', left: 3 },
+    rain: { text: 'Rain dims the flame', left: 1 },
+    ember: { text: 'Warm embers! Fly through them', left: 3 },
+    soaked: { text: 'Soaked and heavy! Embers dry you', left: 3 },
     fins: { text: 'Paper Fins let you steer', left: 2 },
     steer: { text: 'Hold and slide to steer', left: 3 },
   };
   const FIRST_TIPS = {};                // how often each of these tips shows on a new climb
-  for (const key of ['hold', 'lost', 'joined', 'flies', 'magnet', 'ring', 'tailwind', 'birds', 'fins', 'steer']) FIRST_TIPS[key] = TIPS[key].left;
+  for (const key of ['hold', 'lost', 'joined', 'flies', 'magnet', 'ring', 'tailwind', 'birds', 'rain', 'ember', 'soaked', 'fins', 'steer']) FIRST_TIPS[key] = TIPS[key].left;
   let remind = false, danger = false;   // show the next storm tip anyway; one is showing now
   let lastTime = 0, steered = 0;                      // seconds of steering so far
   let root, button, finsButton, row, bar, end, again, els, tip = '', layer = -1;
@@ -166,9 +169,9 @@
     if (game.ending) return '';
     if (game.out) return 'out';
     if (danger) return !U.storm.exposed(game) ? 'safe' : W.force < 1 ? 'breeze' : W.kind;
-    if (U.storm.exposed(game) && game.fuel < U.config.fuelLow) return 'rest';
+    if (U.storm.exposed(game) && game.fuel < U.config.fuelLow && TIPS.rest.left > 0) return 'rest';
     if (!game.holding && game.alt < 40) return 'hold';
-    const here = U.flock.tip() || U.fireflies.tip(game) || U.birds.tip() || U.rings.tip(game);
+    const here = U.flock.tip() || U.fireflies.tip(game) || U.birds.tip() || U.rings.tip(game) || U.embers.tip(game);
     if (here && TIPS[here].left > 0) return here;
     if (game.fins && steered < 1) return 'steer';
     return !game.fins && U.state.canBuyFins(game) ? 'fins' : here;

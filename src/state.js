@@ -23,6 +23,7 @@
       fins: Math.floor(num(s.fins, 0, C.fins.levels.length, 0)),
       freed, flock: freed.length, magnet: 0,
       tailwind: 0, rush: 0, steer: 0, jolt: 0,
+      wet: 0, soaked: false, heavy: 0, warm: 0,
       rode: { gust: count(s.rode && s.rode.gust), bolt: count(s.rode && s.rode.bolt) },
       fuel: num(s.fuel, C.fuelEmbers, 1, 1),
       holding: false, boost: 0, speed: 0, x: 0, tilt: 0, sway: 0,
@@ -148,7 +149,7 @@
     } else {
       // A gust can push you down, but never back into the layer below.
       const floor = C.layers[U.layerIndexAt(game.alt)].start;
-      game.speed = U.tailwind.speed(game, speedAt(game.flame, U.storm.lift(game)) - U.storm.push(game));
+      game.speed = U.tailwind.speed(game, speedAt(game.flame, U.storm.lift(game)) * U.soaked.drag(game) - U.storm.push(game));
       game.alt = Math.min(C.topAlt, Math.max(floor, game.alt + game.speed * dt));
       game.time += dt;
       if (game.alt >= U.ending.starsStart) U.ending.begin(game);

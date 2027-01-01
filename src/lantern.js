@@ -137,7 +137,7 @@
   // How brightly the flame burns, eased so a strike or a relight does not jump.
   let burning = 1, lastT = 0;
   function easeBurning(game, t) {
-    const want = game.out ? 0 : 0.28 + 0.72 * Math.pow(game.fuel, 0.8);
+    const want = game.out ? 0 : (0.28 + 0.72 * Math.pow(game.fuel, 0.8)) * (1 - 0.15 * game.heavy);
     burning += (want - burning) * (1 - Math.exp(-Math.min(0.1, Math.max(0, t - lastT)) / 0.18));
     lastT = t;
     return burning;
@@ -176,8 +176,9 @@
     // The baked paper, then again as added light when the flame flares.
     ctx.globalAlpha = 1;
     ctx.drawImage(body, BOX.x, BOX.y, BOX.w, BOX.h);
-    if (lit < 0.98) {                                            // unlit paper, cool and dark
-      ctx.globalAlpha = (1 - lit) * 0.8;
+    const shade = Math.max((1 - lit) * 0.8, game.wet * 0.3 + game.heavy * 0.3);
+    if (shade > 0.016) {                                         // unlit or wet paper, cool and dark
+      ctx.globalAlpha = shade;
       ctx.drawImage(dark, BOX.x, BOX.y, BOX.w, BOX.h);
     }
     ctx.globalCompositeOperation = 'lighter';

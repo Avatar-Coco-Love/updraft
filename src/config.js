@@ -9,6 +9,9 @@
 //            tailwind, rush,                // live: seconds left of the Tailwind, and its eased 0..1 strength
 //            steer,                         // live: -1..1, how far the player is steering
 //            jolt,                          // live: 1..0 after flying into birds
+//            wet, soaked, heavy,            // live: 0..1 how wet the paper is, whether it is Soaked,
+//                                           //   and that eased 0..1
+//            warm,                          // live: seconds left of an ember pocket's warmth
 //            rode,                          // saved: { gust, bolt }, how many of each the player let go for
 //            fuel,                          // saved: 0..1 strength of the burning flame
 //            holding, boost, speed, x, tilt,   // live: bool, 0..1 eased hold, m/s up, screen px, radians
@@ -116,6 +119,22 @@
       cost: 0.18,          // fuel lost if held
       shove: 130,          // px/s sideways
     },
+    // Warm ember pockets, in the Rain Belt: [altitude, px beside the path]. Sizes as above.
+    embers: {
+      list: [[2850, 0], [2930, 25], [3020, -60], [3105, 20], [3195, 85], [3285, -20], [3370, -90], [3455, 15],
+        [3550, 70], [3640, -25], [3725, 95], [3815, -40], [3900, 10], [3990, -95], [4080, 30], [4165, 80],
+        [4255, -15], [4345, -80], [4430, 25], [4520, 95], [4605, -20], [4690, 10], [4760, -35]],
+      touch: 64,           // closer than this warms the lantern
+      reach: 140,          // from here they drift toward it
+      windborne: 0.8,      // share of a gust's sideways wind that carries them too
+      warm: 1.2,           // seconds the flame takes to catch and the paper to dry
+    },
+    // Soaked. How long it takes is `soak` in the layer's weather.
+    soaked: {
+      from: 0.35,          // rain lighter than this wets nothing, and lets the lantern dry
+      dry: 9,              // seconds to dry out from Soaked in a dry spell
+      slow: 0.35,          // share of rise speed lost
+    },
     // Paper Fins: steering while holding. One entry per level.
     fins: {
       from: 1000,          // the altitude that unlocks them
@@ -150,6 +169,7 @@
     fuelLow: 0.35,         // below this, a hold lifts less and less
     rainBurn: 0.5,         // heavy rain: +50% burn while held
     rainRest: 0.45,        // heavy rain: -45% recovery while drifting
+    rainDim: 1 / 20,       // per second: how fast rain beats a strong flame down to what it allows
 
     // Weather. Every danger is announced, and only hurts as much as you are holding.
     gustWarn: 3.0,         // seconds of warning
@@ -177,6 +197,8 @@
     // middle and blend toward its neighbours. moteValue: light per mote.
     // weather: every = seconds between events, bolts = share that are lightning,
     // push = gust m/s downward, gust/bolt = fuel lost if held throughout,
+    // dim = share of the flame that the heaviest rain takes, until an ember pocket refills it,
+    // soak = seconds of the heaviest rain until the lantern is Soaked,
     // rain = heaviest shower, deadly = whether it can put the flame out.
     layers: [
       { name: 'Dusk Meadow', start: 0,    moteValue: 1,
@@ -189,7 +211,7 @@
         weather: { every: 26, bolts: 0, push: 5, gust: 0.3, bolt: 0, rain: 0, deadly: false } },
       { name: 'Rain Belt',   start: 2800, moteValue: 3,
         sky: ['#1b2a44', '#33506b', '#61808f'], cloud: '#7f95a6', cloudAmount: 0.8,  stars: 0,
-        weather: { every: 19, bolts: 0, push: 9, gust: 0.4, bolt: 0, rain: 1, deadly: true } },
+        weather: { every: 19, bolts: 0, push: 9, gust: 0.4, bolt: 0, rain: 1, dim: 0.45, soak: 13, deadly: true } },
       { name: 'Storm Crown', start: 4800, moteValue: 5,
         sky: ['#0e0f26', '#2a2350', '#58406f'], cloud: '#54486f', cloudAmount: 0.9,  stars: 0.05,
         weather: { every: 15, bolts: 0.45, push: 13, gust: 0.4, bolt: 0.45, rain: 0.7, deadly: true } },
