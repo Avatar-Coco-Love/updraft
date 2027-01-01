@@ -5,15 +5,16 @@
 ## Core loop
 1. The lantern rises slowly on its own (idle).
 2. **Hold** anywhere (touch, mouse button, or Space) to catch the updraft and rise faster, burning the flame down. **Let go** to drift while the flame recovers. The rhythm is hold, release, and read the sky.
-3. Collect **light motes** floating in the sky.
+3. Collect **light motes** floating in the sky. Most lie in or near the lantern's path, so a normal climb gathers plenty. The lantern gently pulls in nearby motes, and pulls harder while you are **not** holding, so letting go to rest is also how you gather light.
 4. Spend light on upgrades:
    - **Flame:** rise speed.
    - **Paper:** storm resistance.
    - **New lanterns:** join your flock, trail behind you, and earn light passively.
 
 ## Sideways movement
-- **Calm by default.** The lantern stays near the centre with a very slow, slight sway, and a faint breeze carries it along.
-- **Only wind moves it sideways.** There is no steering. A storm gust shoves it hard to one side, so strong sideways movement always means danger.
+- **Calm by default.** The lantern sways slowly and clearly from side to side around the centre, and a faint breeze carries it along.
+- **No steering.** Beyond the sway, only wind moves it sideways. A storm gust shoves it hard to one side, so a sudden shove always means danger.
+- **Gusts are a chance too.** Some motes float off to the sides, where only the wind can take you.
 - **The sky has no walls.** The camera follows the lantern, and the clouds, hills, motes and weather continue forever in both directions.
 
 ## Sky layers (in order)

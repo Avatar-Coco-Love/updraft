@@ -34,18 +34,30 @@
     holdMultiplier: 3,     // speed multiplier at full boost
     flameStep: 0.10,       // +10% of base speed per flame level
     flameBaseCost: 6,
-    flameCostGrowth: 1.21,
+    flameCostGrowth: 1.24,
 
-    moteSpacing: 9,        // average metres between motes
-    moteCatchRadius: 62,   // CSS px on a 390px-wide play column
-    moteColumn: 0.60,      // one mote per this fraction of playW, repeating forever sideways
+    // Light motes come in rows. Each row has one mote in the lantern's path, and others
+    // off to the sides for when a gust carries it there. Sizes are CSS px on a
+    // 390px-wide play column, and grow with it.
+    moteSpacing: 9,        // average metres between rows
+    moteCatchRadius: 62,   // closer than this, a mote is caught
+    motePath: 40,          // the path mote sits within this far of the lantern's expected path
+    moteColumn: 190,       // distance between the off-path motes, repeating forever sideways
+    moteSide: 0.8,         // share of the off-path places that hold a mote
+    // The lantern's gentle pull on nearby motes. Letting go makes it stronger.
+    // strength is a share of the drifting rise speed, so it works alike at every flame level.
+    pull: {
+      drift: { reach: 150, strength: 1.3 },
+      hold:  { reach: 120, strength: 1.6 },
+    },
 
     // How the lantern moves sideways. All of its feel is tuned here.
     // Sizes are CSS px on a 390px-wide play column, and grow with it.
     sway: {
-      width: 9,            // px either side of centre in still air; 0 = perfectly still
-      period: 11,          // seconds for one full side-to-side sway
-      tilt: 0.03,          // radians it leans as it sways
+      width: 74,           // px either side of centre in still air; 0 = perfectly still
+      period: 8.2,         // seconds for one full side-to-side sway
+      tilt: 0.07,          // radians it leans as it sways
+      inGust: 0.35,        // share of the sway left in the strongest gust, so it stays on screen
     },
     wind: {
       breeze: 9,           // px/s the calm air carries it; wanders left and right over minutes

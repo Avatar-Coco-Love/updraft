@@ -56,21 +56,32 @@
   const speedAt = (level, boost) =>
     C.idleSpeed * (1 + C.flameStep * level) * (1 + (C.holdMultiplier - 1) * boost);
 
-  // Sideways motion: only the wind carries the lantern, and the camera follows it.
-  // The small sway is added on top, so the camera does not cancel it out.
+  // The calm air's sideways speed at a moment of game time, px/s on a 390px column.
+  const breezeAt = (time) =>
+    C.wind.breeze * (0.75 * Math.sin(time * 0.043 + 0.9) + 0.25 * Math.sin(time * 0.117));
+
+  // Where the lantern's path will be after rising `metres` more, in world px, if no gust
+  // comes. Assumes a mix of holding and drifting.
+  function pathAhead(game, view, metres) {
+    const seconds = Math.max(0, metres) / speedAt(game.flame, 0.4);
+    return game.wander + breezeAt(game.time + seconds / 2) * seconds * view.playW / 390;
+  }
+
+  // Sideways motion: the wind carries the lantern, and the camera follows it.
+  // The sway is added on top, so the camera does not cancel it out.
   function moveSideways(game, view, dt) {
     const size = view.playW / 390, S = C.sway, W = C.wind;
-    const breeze = W.breeze * (0.75 * Math.sin(game.time * 0.043 + 0.9) + 0.25 * Math.sin(game.time * 0.117));
-    const wind = (breeze + W.gust * U.storm.sidePush(game)) * size;
+    const wind = (breezeAt(game.time) + W.gust * U.storm.sidePush(game)) * size;
     game.slide += (wind - game.slide) * (1 - Math.exp(-dt / W.catchUp));
     game.wander += game.slide * dt;
     game.cam += (game.wander - game.cam) * (1 - Math.exp(-dt / W.camera));
 
     game.sway = (game.sway + dt * 2 * Math.PI / S.period) % (2 * Math.PI);
-    game.x = view.cx + game.wander - game.cam + Math.sin(game.sway) * S.width * size;
-    const gale = game.slide / (W.gust * 13 * size || 1);              // 13 m/s is the strongest push
+    const gale = Math.max(-1, Math.min(1, game.slide / (W.gust * 13 * size || 1)));   // 13 m/s is the strongest push
+    const sway = S.width * size * (1 - (1 - S.inGust) * Math.abs(gale));
+    game.x = view.cx + game.wander - game.cam + Math.sin(game.sway) * sway;
     game.tilt = Math.cos(game.sway) * S.tilt * (1 - 0.35 * game.boost)
-      + Math.max(-1, Math.min(1, gale)) * W.lean                      // leans the way it is blown
+      + gale * W.lean                                                 // leans the way it is blown
       + Math.sin(game.time * 13) * 0.08 * game.weather.wind           // shudders in a gust
       + Math.sin(game.time * 2.2) * 0.12 * Math.sin(Math.PI * game.sink);
   }
@@ -99,5 +110,5 @@
     moveSideways(game, view, dt);
   }
 
-  U.state = { create, load, save, flameCost, canBuyFlame, buyFlame, speedAt, step };
+  U.state = { create, load, save, flameCost, canBuyFlame, buyFlame, speedAt, pathAhead, step };
 })(window.Updraft = window.Updraft || {});

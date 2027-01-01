@@ -12,7 +12,7 @@
     out:  { text: 'The flame is out. Sinking\u2026', left: Infinity },
     gust: { text: 'Wind is coming. Let go and ride it out', left: 2 },
     bolt: { text: 'Lightning is building. Let go!', left: 2 },
-    rest: { text: 'Let go to rest the flame', left: 2 },
+    rest: { text: 'Let go to rest and gather light', left: 2 },
     hold: { text: 'Hold to rise', left: 1 },
   };
   let root, button, bar, els, tip = '';
