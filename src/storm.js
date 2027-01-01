@@ -55,10 +55,20 @@
     U.motes.reset();       // the way back up is lit again
   }
 
+  // Forgets any event or fall in progress, for when the lantern is moved elsewhere.
+  function reset(game) {
+    endEvent(game.weather);
+    game.weather.wind = game.weather.rain = 0;
+    game.out = false;
+    game.sink = 0;
+    fall = null;
+    wait = null;
+  }
+
   function stepEvent(game, w, dt) {
     const W = game.weather;
     if (!W.kind) {
-      if (!w || game.alt >= C.topAlt) { wait = null; return; }
+      if (!w) { wait = null; return; }
       if (wait === null) schedule(w);
       wait -= dt;
       if (wait > 0) return;
@@ -130,8 +140,9 @@
   const lift = (game) => game.boost * clamp(game.fuel / C.fuelLow);
 
   // Where a save should resume: a sinking lantern has already lost its height.
-  const restingAlt = (game) => (fall ? fall.to : game.alt);
+  // One in the ending resumes at the foot of the Stars, and plays the ending again.
+  const restingAlt = (game) => (fall ? fall.to : game.ending ? U.ending.starsStart : game.alt);
   const restingFuel = (game) => (fall ? 1 : game.fuel);
 
-  U.storm = { create, step, push, sidePush, lift, restingAlt, restingFuel };
+  U.storm = { create, reset, step, push, sidePush, lift, restingAlt, restingFuel };
 })(window.Updraft = window.Updraft || {});

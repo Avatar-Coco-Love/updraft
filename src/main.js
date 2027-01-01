@@ -9,19 +9,44 @@
   const ctx = canvas.getContext('2d', { alpha: false });
   const view = { w: 0, h: 0, cx: 0, playW: 0, lanternY: 0, scale: 1 };
 
-  // ?start=5000 is for testing: a throwaway run that never touches the save.
+  // ?start=5000 and ?debug=1 are for testing: a throwaway run that never touches the save.
   const startAlt = parseFloat(params.get('start'));
-  const throwaway = Number.isFinite(startAlt);
+  const debug = params.get('debug') === '1';
+  const throwaway = debug || Number.isFinite(startAlt);
   const game = throwaway ? U.state.create({ alt: startAlt }) : U.state.load();
   game.trailer = params.get('trailer') === '1';
 
   const save = () => { if (!throwaway) U.state.save(game); };
 
   function buyFlame() {
-    if (!U.state.buyFlame(game)) return;
+    if (game.ending || !U.state.buyFlame(game)) return;
     U.hud.bought();
     save();
   }
+
+  // Everything outside `game` that remembers where the lantern was.
+  function moved() {
+    U.storm.reset(game);
+    U.motes.restart();
+    U.hud.restart();
+  }
+
+  // Debug only: jump to an altitude, keeping light and upgrades.
+  function goTo(alt) {
+    U.ending.cancel();
+    game.ending = null;
+    game.alt = alt;
+    game.fuel = 1;
+    moved();
+  }
+
+  // From the end screen: a brand-new climb, in place of the finished one.
+  const playAgain = () => U.ending.leave(() => {
+    const trailer = game.trailer;
+    Object.assign(game, U.state.create(null), { trailer });
+    moved();
+    save();
+  });
 
   let dpr = 0, resized = true;
   function resize() {
@@ -65,6 +90,7 @@
     U.particles.draw(ctx, view, game, t);
     U.lantern.draw(ctx, view, game, t);
     U.weather.drawFront(ctx, view, game, t, dt);
+    U.ending.draw(ctx, view, game, t, dt);
     U.hud.update(game);
 
     sinceSave += dt;
@@ -72,7 +98,10 @@
   }
 
   document.documentElement.classList.toggle('trailer', game.trailer);
-  if (!game.trailer) U.hud.init(game, buyFlame);
+  if (!game.trailer) {
+    U.hud.init(game, buyFlame, playAgain);
+    if (debug) U.debug.init(goTo);
+  }
   U.input.init(buyFlame);
   document.addEventListener('visibilitychange', () => { if (document.hidden) save(); });
   addEventListener('pagehide', save);

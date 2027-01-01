@@ -2,6 +2,7 @@
 //
 // Shared shapes, passed to every module:
 //   game = { alt, light, flame, time, motes,   // saved (metres, count, level, seconds, count)
+//            flock,                         // saved: lanterns that have joined; always 0 until they exist
 //            fuel,                          // saved: 0..1 strength of the burning flame
 //            holding, boost, speed, x, tilt,   // live: bool, 0..1 eased hold, m/s up, screen px, radians
 //            sway,                          // live: sway phase, radians
@@ -9,6 +10,10 @@
 //                                           //   (world px), its sideways px/s, and the camera's world px
 //            out, sink,                     // live: bool flame is out, 0..1 progress of the sink
 //            weather,                       // live: see below
+//            ending,                        // live: null, or once the Stars are reached:
+//                                           //   { time,     seconds since then
+//                                           //     lantern,  1..0 size left as it turns into light
+//                                           //     settle }  0..1 how far it has come to rest
 //            trailer }                         // bool
 //   weather = { rain,       // 0..1 how hard it is raining
 //               wind,       // 0..1 downward gust strength; a faint stir while warning, full on the hit
@@ -88,6 +93,15 @@
     driftCost: 0.12,       // share of a hit's fuel cost felt while drifting
     calmAfterRelight: 7,   // seconds without events after the flame relights
     sinkTime: [3, 6],      // seconds to sink: shortest, longest
+
+    // The ending starts by itself at the foot of the Stars. Times are seconds from there.
+    ending: {
+      alt: 9650,           // where the last glide comes to rest
+      glide: 8,            // the glide is over
+      gather: 6.5,         // the lantern starts to gather into a point of light
+      scatter: 8.3,        // the light scatters into stars
+      screen: 13,          // the end screen appears
+    },
 
     // start: altitude where the layer begins. Sky colours are at the layer's
     // middle and blend toward its neighbours. moteValue: light per mote.

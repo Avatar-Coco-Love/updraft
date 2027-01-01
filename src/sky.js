@@ -387,8 +387,9 @@
     ctx.globalCompositeOperation = 'source-over';
   }
 
-  function drawMoon(ctx, view, alt) {
-    const a = curve(MOON, alt);
+  function drawMoon(ctx, view, alt, shown) {
+    const a = curve(MOON, alt) * shown;
+    if (a < 0.005) return;
     const x = view.cx + Math.min(view.w * 0.25, 420 * view.scale), y = view.h * (0.2 + alt * 0.000006);
     const r = 27 * view.scale;
     ctx.globalCompositeOperation = 'lighter';
@@ -720,7 +721,7 @@
     ctx.drawImage(back, 0, 0, view.w, view.h);
     drawMilky(ctx, view, alt);
     drawStars(ctx, view, alt, cam, t, palette.stars);
-    drawMoon(ctx, view, alt);
+    drawMoon(ctx, view, alt, game.ending ? 1 - game.ending.settle : 1);   // makes room for the constellation
     drawAurora(ctx, view, alt, cam, t);
     drawBank(ctx, view, alt, cam, t);
     drawClouds(ctx, view, alt, cam, t);

@@ -97,12 +97,14 @@
 
   function draw(ctx, view, game, t) {
     const lit = easeBurning(game, t);
-    const s = view.scale, boost = A.clamp(game.boost || 0) * lit, level = Math.min(1, (game.flame || 0) / 25);
+    const size = game.ending ? game.ending.lantern : 1;      // it gathers into a point of light
+    if (size < 0.01) return;
+    const s = view.scale * size, boost = A.clamp(game.boost || 0) * lit, level = Math.min(1, (game.flame || 0) / 25);
     const flicker = 0.86 + 0.1 * (A.noise(t * 7, 1) * 2 - 1) + 0.06 * Math.sin(t * 23) * A.noise(t * 3, 5);
     // A weak flame gutters: deeper, quicker dips as it runs low.
     const gutter = 1 - (1 - lit) * 0.45 * A.noise(t * 11, 31);
     const power = flicker * (1 + boost * 0.35 + level * 0.15) * lit * gutter;
-    const res = Math.min(6, Math.ceil(s * Math.min(3, window.devicePixelRatio || 1) * 1.25));
+    const res = Math.min(6, Math.ceil(view.scale * Math.min(3, window.devicePixelRatio || 1) * 1.25));
     if (!body || bodyKey !== res) { bakeBody(res); bakeDark(); bodyKey = res; }
 
     ctx.save();
@@ -152,8 +154,8 @@
 
     // Flame: three nested tongues.
     if (lit < 0.04) { ctx.restore(); return; }
-    const size = 0.35 + 0.65 * lit;
-    const h = (19 + boost * 9 + level * 3) * size * (0.88 + 0.24 * A.noise(t * 9, 11)), sway = (A.noise(t * 5, 20) - 0.5) * 5 - (game.tilt || 0) * 10;
+    const fire = 0.35 + 0.65 * lit;
+    const h = (19 + boost * 9 + level * 3) * fire * (0.88 + 0.24 * A.noise(t * 9, 11)), sway = (A.noise(t * 5, 20) - 0.5) * 5 - (game.tilt || 0) * 10;
     ctx.translate(0, 42.6);
     ctx.globalCompositeOperation = 'lighter';
     ctx.globalAlpha = 0.75 * lit;
@@ -161,12 +163,12 @@
     ctx.globalCompositeOperation = 'source-over';
     ctx.globalAlpha = Math.min(0.9, lit * 4);
     ctx.fillStyle = '#ff8a2b';
-    tongue(ctx, 6.4 * size, h, sway);
+    tongue(ctx, 6.4 * fire, h, sway);
     ctx.fillStyle = '#ffcf5e';
     ctx.globalAlpha = Math.min(0.95, lit * 4);
-    tongue(ctx, 4.6 * size, h * 0.74, sway * 0.6);
+    tongue(ctx, 4.6 * fire, h * 0.74, sway * 0.6);
     ctx.fillStyle = '#fffbe6';
-    tongue(ctx, 2.8 * size, h * 0.46, sway * 0.3);
+    tongue(ctx, 2.8 * fire, h * 0.46, sway * 0.3);
     ctx.restore();
   }
 

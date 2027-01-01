@@ -61,7 +61,7 @@
     // How fast the world slides down, or up when sinking.
     const fall = Math.max(-500, (game.speed || 0) * U.config.pxPerMetre);
 
-    emberDebt += game.out ? 0 : dt * (5 + boost * 20) * (0.3 + 0.7 * game.fuel);
+    emberDebt += game.out || (game.ending && game.ending.lantern < 0.5) ? 0 : dt * (5 + boost * 20) * (0.3 + 0.7 * game.fuel);
     while (emberDebt > 1) {
       emberDebt--;
       spawn(EMBER, lanternX + rnd(-7, 7) * s - Math.sin(game.tilt || 0) * 46 * s, lanternY + rnd(42, 50) * s,

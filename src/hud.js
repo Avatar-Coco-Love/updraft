@@ -15,7 +15,7 @@
     rest: { text: 'Let go to rest and gather light', left: 2 },
     hold: { text: 'Hold to rise', left: 1 },
   };
-  let root, button, bar, els, tip = '';
+  let root, button, bar, end, again, els, tip = '', layer = -1;
   const shown = {};
 
   function write(key, value, apply) {
@@ -25,8 +25,8 @@
   }
   const text = (key, value) => write(key, value, (v) => { els[key].textContent = v; });
 
-  // onBuy: called once per press of the flame button.
-  function init(game, onBuy) {
+  // onBuy: called once per press of the flame button. onAgain: the same for Play Again.
+  function init(game, onBuy, onAgain) {
     root = document.getElementById('hud');
     root.innerHTML =
       '<div class="stats">' +
@@ -39,21 +39,31 @@
       '<button type="button" class="flame">' + FLAME_ICON +
         '<span class="what"><b data-k="level"></b><span data-k="effect"></span></span>' +
         '<span class="cost"><i class="mote"></i><span data-k="cost"></span></span>' +
-      '</button>';
+      '</button>' +
+      '<div class="banner" data-k="banner" aria-hidden="true"></div>' +
+      '<section class="end" role="dialog" aria-labelledby="end-title">' +
+        '<h1 id="end-title">You reached the stars</h1>' +
+        '<dl><div><dt>Total time</dt><dd data-k="total"></dd></div>' +
+        '<div><dt>Lanterns gathered</dt><dd data-k="lanterns"></dd></div></dl>' +
+        '<button type="button" class="again">Play Again</button>' +
+      '</section>';
     els = {};
     root.querySelectorAll('[data-k]').forEach((el) => { els[el.dataset.k] = el; });
-    button = root.querySelector('button');
+    button = root.querySelector('.flame');
+    end = root.querySelector('.end');
+    again = root.querySelector('.again');
     bar = root.querySelector('.fuel');
     if (game.alt > 40) TIPS.hold.left = 0;
-    bindButton(onBuy);
+    onPress(button, onBuy);
+    onPress(again, onAgain);
     update(game);
   }
 
-  // Pointers buy on release over the button, not on `click`, because browsers send
+  // Calls fn once per press. Pointers act on release over the button, not on `click`, because browsers send
   // no click for a second finger, and players tap this while another finger holds.
   // `click` still covers Enter, Space and screen readers.
-  function bindButton(onBuy) {
-    let pressed = null, pointerBuyAt = -1e9;
+  function onPress(button, fn) {
+    let pressed = null, pointerAt = -1e9;
     button.addEventListener('pointerdown', (e) => {
       if (e.button === 0) pressed = e.pointerId;
     });
@@ -62,17 +72,17 @@
       pressed = null;
       const r = button.getBoundingClientRect();
       if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) return;
-      pointerBuyAt = performance.now();
-      onBuy();
+      pointerAt = performance.now();
+      fn();
     });
     button.addEventListener('pointercancel', () => { pressed = null; });
     button.addEventListener('mousedown', (e) => e.preventDefault());   // never take focus from a pointer
     button.addEventListener('click', (e) => {
       if (e.detail > 0) button.blur();
-      if (performance.now() - pointerBuyAt > 500) onBuy();
+      if (performance.now() - pointerAt > 500) fn();
     });
     button.addEventListener('keydown', (e) => {
-      if (e.repeat && e.code === 'Enter') e.preventDefault();   // one press, one purchase
+      if (e.repeat) e.preventDefault();   // one press, one action; and Space may still be held from rising
     });
   }
 
@@ -99,11 +109,14 @@
     write('fuel', Math.round(game.fuel * 200), (v) => { els.fuel.style.transform = 'scaleX(' + v / 200 + ')'; });
     write('low', game.out || game.fuel < U.config.fuelLow, (low) => bar.classList.toggle('low', low));
     updateTip(game);
+    updateBanner(game);
+    updateEnd(game);
   }
 
   // Which tip fits this moment, most urgent first.
   function wantedTip(game) {
     const W = game.weather;
+    if (game.ending) return '';
     if (game.out) return 'out';
     if (W.stage === 'warn') return W.kind;
     if (game.holding && game.fuel < U.config.fuelLow) return 'rest';
@@ -122,6 +135,41 @@
     els.hint.classList.toggle('on', on);
   }
 
+  // The layer's name, shown large for a moment on entering it.
+  function updateBanner(game) {
+    const now = U.layerIndexAt(game.alt);
+    if (now === layer) return;
+    layer = now;
+    text('banner', U.config.layers[layer].name);
+    els.banner.classList.remove('on');
+    void els.banner.offsetWidth;   // restart the animation
+    els.banner.classList.add('on');
+  }
+
+  const two = (n) => String(n).padStart(2, '0');
+  function clockText(seconds) {
+    const s = Math.floor(seconds), h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60;
+    return (h ? h + ':' + two(m) : m) + ':' + two(s % 60);
+  }
+
+  function updateEnd(game) {
+    write('ending', !!game.ending, (on) => root.classList.toggle('ending', on));
+    write('end', U.ending.showScreen(game), (on) => {
+      if (on) {
+        text('total', clockText(game.time));
+        text('lanterns', (1 + game.flock).toLocaleString('en-US'));   // yours, and all that joined it
+      }
+      end.classList.toggle('on', on);
+      if (on) again.focus({ preventScroll: true }); else again.blur();
+    });
+  }
+
+  // The lantern was moved elsewhere: name its layer again, and teach a new climb.
+  function restart() {
+    layer = -1;
+    TIPS.hold.left = 1;
+  }
+
   function bought() {
     button.classList.remove('bought');
     void button.offsetWidth;   // restart the flash
@@ -131,5 +179,5 @@
   // Height in CSS px that the fuel bar and button take up, for placing the lantern.
   const clearance = (h) => (bar ? h - bar.offsetTop : 0);
 
-  U.hud = { init, update, bought: () => { if (button) bought(); }, clearance };
+  U.hud = { init, update, onPress, restart: () => { if (root) restart(); }, bought: () => { if (button) bought(); }, clearance };
 })(window.Updraft = window.Updraft || {});

@@ -18,7 +18,7 @@
 - **The sky has no walls.** The camera follows the lantern, and the clouds, hills, motes and weather continue forever in both directions.
 
 ## Sky layers (in order)
-Each layer changes the sky colors and adds a bit more danger.
+Each layer changes the sky colors and adds a bit more danger. Its name shows briefly as a banner when you enter it.
 
 1. Dusk Meadow
 2. Cloud Sea
@@ -38,13 +38,16 @@ Each layer changes the sky colors and adds a bit more danger.
 - No harsh game over.
 
 ## Ending
-Reaching the Stars, where your flock becomes a constellation. An end screen shows total time and lanterns gathered.
+Reaching the Stars starts the ending by itself. The lantern glides up out of your hands, gathers into light, and becomes a lantern-shaped constellation, with one more star for each lantern in the flock. An end screen then shows total time and lanterns gathered (yours included). **Play Again** starts a brand-new climb: light and upgrades reset.
 
 ## Look
 Procedural canvas art only: gradients, glow, parallax clouds, particles. Warm lantern glow against a shifting sky. It must look great in a screen recording.
 
 ## Trailer mode
 Adding `?trailer=1` to the URL hides all HUD/UI for clean recording.
+
+## Debug mode
+Adding `?debug=1` to the URL shows buttons that jump to any layer. It never reads or writes the save.
 
 ## Out of scope
 Offline progress (revisit after the jam), accounts, ads, in-app purchases, multiplayer, and external art assets.

@@ -21,7 +21,8 @@
     return ((n ^ (n >>> 15)) >>> 0) / 4294967296;
   }
 
-  const lastSlot = Math.floor(C.topAlt / C.moteSpacing) - 1;
+  // None in the Stars: the ending plays there.
+  const lastSlot = Math.floor(C.layers[C.layers.length - 1].start / C.moteSpacing) - 1;
   // One number per cell. Columns run both ways from 0.
   const SLOTS = lastSlot + 1, MIDDLE = 1e6;
   const cellAt = (slot, col) => (col + MIDDLE) * SLOTS + slot;
@@ -78,6 +79,14 @@
   function reset() {
     caught.clear();
     pulling.clear();
+  }
+
+  // For when the lantern is moved elsewhere: everything settles around it afresh.
+  function restart() {
+    reset();
+    nudged.clear();
+    rows.clear();
+    started = false;
   }
 
   // Draws nearby motes closer, more the nearer they are, until they can be caught.
@@ -149,5 +158,5 @@
     });
   }
 
-  U.motes = { update, draw, reset };
+  U.motes = { update, draw, reset, restart };
 })(window.Updraft = window.Updraft || {});

@@ -14,10 +14,11 @@
       flame: Math.floor(num(s.flame, 0, 200, 0)),
       time: num(s.time, 0, 1e9, 0),
       motes: Math.floor(num(s.motes, 0, 1e9, 0)),
+      flock: Math.floor(num(s.flock, 0, 1e6, 0)),
       fuel: num(s.fuel, C.fuelEmbers, 1, 1),
       holding: false, boost: 0, speed: 0, x: 0, tilt: 0, sway: 0,
       wander: 0, slide: 0, cam: 0,
-      out: false, sink: 0, weather: U.storm.create(),
+      out: false, sink: 0, weather: U.storm.create(), ending: null,
       trailer: false,
     };
   }
@@ -35,6 +36,7 @@
       localStorage.setItem(C.saveKey, JSON.stringify({
         alt: U.storm.restingAlt(game), fuel: U.storm.restingFuel(game),
         light: game.light, flame: game.flame, time: game.time, motes: game.motes,
+        flock: game.flock,
       }));
       return true;
     } catch (e) {
@@ -78,9 +80,10 @@
 
     game.sway = (game.sway + dt * 2 * Math.PI / S.period) % (2 * Math.PI);
     const gale = Math.max(-1, Math.min(1, game.slide / (W.gust * 13 * size || 1)));   // 13 m/s is the strongest push
-    const sway = S.width * size * (1 - (1 - S.inGust) * Math.abs(gale));
+    const still = game.ending ? 1 - game.ending.settle : 1;           // comes to rest for the ending
+    const sway = S.width * size * (1 - (1 - S.inGust) * Math.abs(gale)) * still;
     game.x = view.cx + game.wander - game.cam + Math.sin(game.sway) * sway;
-    game.tilt = Math.cos(game.sway) * S.tilt * (1 - 0.35 * game.boost)
+    game.tilt = Math.cos(game.sway) * S.tilt * still * (1 - 0.35 * game.boost)
       + gale * W.lean                                                 // leans the way it is blown
       + Math.sin(game.time * 13) * 0.08 * game.weather.wind           // shudders in a gust
       + Math.sin(game.time * 2.2) * 0.12 * Math.sin(Math.PI * game.sink);
@@ -88,23 +91,28 @@
 
   // One step of lantern motion: weather, rise, then sideways.
   function step(game, view, dt) {
-    const held = game.holding && !game.out;
+    const held = game.holding && !game.out && !game.ending;
     const ease = held ? C.boostIn : C.boostOut;
     game.boost += ((held ? 1 : 0) - game.boost) * (1 - Math.exp(-dt / ease));
+
+    if (game.ending) {
+      U.ending.step(game, dt);
+      moveSideways(game, view, dt);
+      return;
+    }
 
     const before = game.alt;
     U.storm.step(game, dt);   // while the flame is out, this moves the lantern
     if (game.out) {
       game.speed = dt > 0 ? (game.alt - before) / dt : 0;
       game.time += dt;
-    } else if (game.alt < C.topAlt) {
+    } else {
       // A gust can push you down, but never back into the layer below.
       const floor = C.layers[U.layerIndexAt(game.alt)].start;
       game.speed = speedAt(game.flame, U.storm.lift(game)) - U.storm.push(game);
       game.alt = Math.min(C.topAlt, Math.max(floor, game.alt + game.speed * dt));
       game.time += dt;
-    } else {
-      game.speed = 0;
+      if (game.alt >= U.ending.starsStart) U.ending.begin(game);
     }
 
     moveSideways(game, view, dt);

@@ -21,18 +21,20 @@ Solo entry by Cody for Asmongold's AI Game Jam (Jan 2027), with Claude as the bu
 - HUD is DOM, not canvas.
 
 ## Current status
-Session 4: reachable motes and more sway (from Cody's playtest).
+Session 5: the climb is playable start to finish.
 
-**Works:** sky and art for all six layers, hold/drift/auto-rise, motes, Flame upgrade, flame as fuel, gusts, rain, lightning, sinking, tips, HUD, saving, `?trailer=1`, a following camera and endless sky. New: every row of motes has one in the lantern's path and some off to the sides; the lantern pulls nearby motes in, harder when not holding; the sway is halfway between the first version (too wild) and session 3 (too still).
+**Works:** sky and art for all six layers, hold/drift/auto-rise, motes and their pull, Flame upgrade, flame as fuel, gusts, rain, lightning, sinking, tips, HUD, saving, `?trailer=1`, a following camera and endless sky. New: layer-name banners, the ending, the end screen with Play Again, and `?debug=1`.
 
-**Where it lives:** sideways feel is in `sway` and `wind` in `src/config.js`; the motion is `moveSideways` in `src/state.js`. Mote placing and pull are the `mote...` and `pull` numbers in `src/config.js`, used by `src/motes.js`. Storm rules are in `src/storm.js`, weather art in `src/weather.js`.
+**Where it lives:** sideways feel is in `sway` and `wind` in `src/config.js`; the motion is `moveSideways` in `src/state.js`. Mote placing and pull are the `mote...` and `pull` numbers in `src/config.js`, used by `src/motes.js`. Storm rules are in `src/storm.js`, weather art in `src/weather.js`. The ending is `src/ending.js`, timed by `ending` in `src/config.js`; the banner and end screen are in `src/hud.js`.
 
-**Adding scenery:** anything in the world must move with `game.cam` (times a parallax) and repeat forever. Only the moon, milky way and afterglow stay fixed.
+**The ending:** it starts at 9,200 m, where the Stars begin, so nobody steers through the Stars and there are no motes there. A finished save reopens into the ending until Play Again is pressed. Anything that moves the lantern elsewhere must go through `moved()` in `src/main.js`.
 
-**Dev helper:** `?start=5000` begins at that altitude without reading or writing the save.
+**Adding scenery:** anything in the world must move with `game.cam` (times a parallax) and repeat forever. Only the moon, milky way, afterglow and the constellation stay fixed.
 
-**Not built yet:** Paper upgrade (storm resistance); flock lanterns; the ending (the lantern just stops at 10,000 m) and a way to restart.
+**Dev helpers:** `?debug=1` adds buttons that jump to any layer. `?start=5000` begins at that altitude; `?start=9190` is just before the ending. Neither reads or writes the save.
 
-**Needs checking:** Cody's feel for the sway, gusts and mote pull; frame rate and gestures on real phones. If it's slow, first drop a row from `ROWS` in `src/sky.js`, then lower the streak count in `drawBlow` in `src/weather.js`. Simulated play time is about 34 minutes when reacting to most warnings, about 41 when careless, and 71 if the player never holds. Simulated catch per row of motes: about 1.2 drifting, 0.8 holding, 0.9 just after a gust. More motes means a faster climb, so `flameCostGrowth` was raised to balance it. Retune when Paper exists.
+**Not built yet:** Paper upgrade (storm resistance); flock lanterns. `game.flock` is saved and the ending already draws and counts it, but nothing raises it, so "Lanterns gathered" always says 1.
+
+**Needs checking:** Cody's feel for the ending's pace, sway, gusts and mote pull; frame rate and gestures on real phones. If it's slow, first drop a row from `ROWS` in `src/sky.js`, then lower the streak count in `drawBlow` in `src/weather.js`. One simulated climb that reacts to warnings took about 32 minutes. Retune when Paper exists.
 
 **Decided:** no offline progress for the jam.
