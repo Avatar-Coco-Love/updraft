@@ -90,5 +90,5 @@
     }
   }
 
-  U.input = { init, steer, holding: () => space || pointers.size > 0 };
+  U.input = { init, steer, release: releaseAll, holding: () => space || pointers.size > 0 };
 })(window.Updraft = window.Updraft || {});

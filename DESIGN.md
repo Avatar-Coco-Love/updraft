@@ -69,11 +69,14 @@ Reaching the Stars starts the ending by itself. The lantern glides up out of you
 ## Look
 Procedural canvas art only: gradients, glow, parallax clouds, particles. Warm lantern glow against a shifting sky. It must look great in a screen recording.
 
+## Pausing
+A small button in the top right corner, or Esc or P, pauses the game. The pause screen has Resume and Restart. Restart starts a brand-new climb (light and upgrades reset), so it asks for a second press. The game also pauses by itself when the tab is hidden or the phone switches apps. The ending and trailer mode can't be paused.
+
 ## Trailer mode
 Adding `?trailer=1` to the URL hides all HUD/UI for clean recording.
 
 ## Debug mode
-Adding `?debug=1` to the URL shows buttons that jump to any layer, and one that gives 100 light. It never reads or writes the save.
+Adding `?debug=1` to the URL shows a small icon. It opens and closes a menu with buttons that jump to any layer, and one that gives 100 light. It never reads or writes the save.
 
 ## Out of scope
 Offline progress (revisit after the jam), accounts, ads, in-app purchases, multiplayer, and external art assets.

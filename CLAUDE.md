@@ -37,7 +37,9 @@ Session 8: playable start to finish. Playtest fixes (storms clear in place, fire
 
 **Adding scenery:** anything in the world must move with `game.cam` (times a parallax) and repeat forever. Only the moon, milky way, afterglow and the constellation stay fixed.
 
-**Dev helpers:** `?debug=1` adds buttons that jump to any layer, and one for 100 light. `?start=5000` begins at that altitude; `?start=7690` is just before the ending. Neither reads or writes the save. Jumping to the meadow brings its lanterns, fireflies and first gust back.
+**Pausing:** `src/pause.js`. While paused, the frame loop in `src/main.js` stops stepping and drawing; it only redraws after a resize.
+
+**Dev helpers:** `?debug=1` adds an icon that opens a menu: jump to any layer, or get 100 light. `?start=5000` begins at that altitude; `?start=7690` is just before the ending. Neither reads or writes the save. Jumping to the meadow brings its lanterns, fireflies and first gust back.
 
 **Saves:** `version: 2` since the Aurora shrank; `migrate` in `src/state.js` moves older saves.
 

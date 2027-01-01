@@ -20,7 +20,7 @@
   const save = () => { if (!throwaway) U.state.save(game); };
 
   const buyer = (name, buy) => () => {
-    if (game.ending || !buy(game)) return;
+    if (game.ending || U.pause.on() || !buy(game)) return;
     U.hud.bought(name);
     save();
   };
@@ -55,13 +55,14 @@
     moved();
   }
 
-  // From the end screen: a brand-new climb, in place of the finished one.
-  const playAgain = () => U.ending.leave(() => {
+  // A brand-new climb, in place of this one.
+  function newClimb() {
     const trailer = game.trailer;
     Object.assign(game, U.state.create(null), { trailer });
     moved();
     save();
-  });
+  }
+  const playAgain = () => U.ending.leave(newClimb);   // from the end screen
 
   let dpr = 0, resized = true;
   function resize() {
@@ -89,10 +90,12 @@
   let last = 0, t = 0, sinceSave = 0;
   function frame(now) {
     requestAnimationFrame(frame);
-    const dt = Math.min(0.05, Math.max(0, (now - last) / 1000));
+    const stale = resized || dpr !== window.devicePixelRatio;
+    const dt = U.pause.on() ? 0 : Math.min(0.05, Math.max(0, (now - last) / 1000));
     last = now;
+    if (U.pause.on() && !stale) return;            // the last picture stays up; a resize wipes it
     t += dt;
-    if (resized || dpr !== window.devicePixelRatio) resize();
+    if (stale) resize();
 
     game.holding = U.input.holding();
     U.state.step(game, view, dt);
@@ -132,6 +135,7 @@
   document.documentElement.classList.toggle('trailer', game.trailer);
   if (!game.trailer) {
     U.hud.init(game, buyFlame, buyFins, playAgain);
+    U.pause.init(() => !game.ending, newClimb, save);   // the ending plays itself, so there is nothing to pause
     if (debug) U.debug.init(goTo, () => { game.light += 100; });
   }
   U.input.init(buyFlame, buyFins);

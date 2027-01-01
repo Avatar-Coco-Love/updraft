@@ -69,7 +69,7 @@
         '<h1 id="end-title">You reached the stars</h1>' +
         '<dl><div><dt>Total time</dt><dd data-k="total"></dd></div>' +
         '<div><dt>Lanterns gathered</dt><dd data-k="lanterns"></dd></div></dl>' +
-        '<button type="button" class="again">Play Again</button>' +
+        '<button type="button" class="big-button again">Play Again</button>' +
       '</section>';
     els = {};
     root.querySelectorAll('[data-k]').forEach((el) => { els[el.dataset.k] = el; });
