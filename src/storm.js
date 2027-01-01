@@ -31,7 +31,8 @@
   const learning = (game, kind) => game.rode[kind] < C.lessons[kind];
 
   function hurt(game, amount) {
-    if (event.deadly && !learning(game, game.weather.kind)) {
+    // A strike during a chase leaves embers: being slow in front of the storm wall is trouble enough.
+    if (event.deadly && !learning(game, game.weather.kind) && !U.chase.on(game)) {
       game.fuel = Math.max(0, game.fuel - amount);
       if (game.fuel === 0) goOut(game);
     } else {
@@ -63,6 +64,11 @@
     U.embers.reset();
   }
 
+  // Calls off the event in progress.
+  function calm(game) {
+    if (event) endEvent(game.weather);
+  }
+
   // Forgets any event or fall in progress, for when the lantern is moved elsewhere.
   function reset(game) {
     endEvent(game.weather);
@@ -70,6 +76,7 @@
     game.out = false;
     game.sink = game.tailwind = game.rush = game.jolt = 0;
     U.soaked.reset(game);
+    U.chase.reset(game);
     fall = null;
     wait = null;
     taught = false;
@@ -101,6 +108,11 @@
     if (!W.kind) {
       if (!w) { wait = null; return; }
       if (wait === null) schedule(w);
+      if (U.chase.on(game)) {                // a chase has its own strikes, and a rest after it
+        wait = Math.max(wait, C.chase.rest);
+        if (U.chase.boltDue(game)) beginEvent(W, w, 'bolt');
+        return;
+      }
       wait -= dt;
       if (U.tailwind.on(game)) wait = Math.max(wait, 1.5);   // never cuts a rush short
       if (wait > 0) return;
@@ -194,5 +206,5 @@
   const restingAlt = (game) => (fall ? fall.to : game.ending ? U.ending.starsStart : game.alt);
   const restingFuel = (game) => (fall ? 1 : game.fuel);
 
-  U.storm = { create, reset, step, learning, exposed, exposure, push, sidePush, dimmed, lift, restingAlt, restingFuel };
+  U.storm = { create, reset, calm, step, learning, exposed, exposure, push, sidePush, dimmed, lift, restingAlt, restingFuel };
 })(window.Updraft = window.Updraft || {});

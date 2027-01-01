@@ -28,7 +28,7 @@
       fuel: num(s.fuel, C.fuelEmbers, 1, 1),
       holding: false, boost: 0, speed: 0, x: 0, tilt: 0, sway: 0,
       wander: 0, slide: 0, cam: 0,
-      out: false, sink: 0, weather: U.storm.create(), ending: null,
+      out: false, sink: 0, weather: U.storm.create(), chase: U.chase.create(), ending: null,
       trailer: false,
     };
   }
@@ -122,6 +122,7 @@
     game.tilt = Math.cos(game.sway) * S.tilt * still * (1 - 0.35 * game.boost)
       + game.steer * 0.1
       + Math.sin(game.time * 22) * 0.2 * game.jolt                     // rocked by birds
+      + Math.sin(game.time * 15) * 0.3 * Math.exp(-game.chase.hit * 1.3)   // tumbled by the storm wall
       + gale * W.lean                                                 // leans the way it is blown
       + Math.sin(game.time * 13) * 0.08 * game.weather.wind * game.weather.force           // shudders in a gust
       + Math.sin(game.time * 2.2) * 0.12 * Math.sin(Math.PI * game.sink);
@@ -149,11 +150,13 @@
     } else {
       // A gust can push you down, but never back into the layer below.
       const floor = C.layers[U.layerIndexAt(game.alt)].start;
-      game.speed = U.tailwind.speed(game, speedAt(game.flame, U.storm.lift(game)) * U.soaked.drag(game) - U.storm.push(game));
+      const rise = speedAt(game.flame, U.storm.lift(game)) * U.soaked.drag(game) - U.storm.push(game);
+      game.speed = U.tailwind.speed(game, U.chase.speed(game, rise));
       game.alt = Math.min(C.topAlt, Math.max(floor, game.alt + game.speed * dt));
       game.time += dt;
       if (game.alt >= U.ending.starsStart) U.ending.begin(game);
     }
+    U.chase.step(game, dt);
 
     moveSideways(game, view, dt);
   }

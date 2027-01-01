@@ -31,11 +31,14 @@
     rain: { text: 'Rain dims the flame', left: 1 },
     ember: { text: 'Warm embers! Fly through them', left: 3 },
     soaked: { text: 'Soaked and heavy! Embers dry you', left: 3 },
+    chase: { text: 'The storm rises! Climb!', storm: true, left: 3 },
+    caught: { text: 'Caught! Hang on', storm: true, left: 2 },
+    outran: { text: 'You outran it! Rest a moment', left: 2 },
     fins: { text: 'Paper Fins let you steer', left: 2 },
     steer: { text: 'Hold and slide to steer', left: 3 },
   };
   const FIRST_TIPS = {};                // how often each of these tips shows on a new climb
-  for (const key of ['hold', 'lost', 'joined', 'flies', 'magnet', 'ring', 'tailwind', 'birds', 'rain', 'ember', 'soaked', 'fins', 'steer']) FIRST_TIPS[key] = TIPS[key].left;
+  for (const key of ['hold', 'lost', 'joined', 'flies', 'magnet', 'ring', 'tailwind', 'birds', 'rain', 'ember', 'soaked', 'chase', 'caught', 'outran', 'fins', 'steer']) FIRST_TIPS[key] = TIPS[key].left;
   let remind = false, danger = false;   // show the next storm tip anyway; one is showing now
   let lastTime = 0, steered = 0;                      // seconds of steering so far
   let root, button, finsButton, row, bar, end, again, els, tip = '', layer = -1;
@@ -169,6 +172,8 @@
     if (game.ending) return '';
     if (game.out) return 'out';
     if (danger) return !U.storm.exposed(game) ? 'safe' : W.force < 1 ? 'breeze' : W.kind;
+    const chase = U.chase.tip(game);
+    if (chase && TIPS[chase].left > 0) return chase;
     if (U.storm.exposed(game) && game.fuel < U.config.fuelLow && TIPS.rest.left > 0) return 'rest';
     if (!game.holding && game.alt < 40) return 'hold';
     const here = U.flock.tip() || U.fireflies.tip(game) || U.birds.tip() || U.rings.tip(game) || U.embers.tip(game);

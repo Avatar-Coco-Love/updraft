@@ -26,7 +26,7 @@ Each layer changes the sky colors, and its name shows briefly as a banner when y
 | 1 | **Dusk Meadow** | 0 to 1,000 m | Calm tutorial | Lost lanterns to free, which join the flock. Fireflies to collect. One very gentle first gust that teaches "let go!" | Built: 4 lost lanterns, 9 firefly swarms, the first gust |
 | 2 | **Cloud Sea** | 1,000 to 2,800 m | First speed rush | Updraft rings that boost you, and bird flocks to avoid. **Paper Fins** unlock here | Built: 17 updraft rings, 9 bird flocks, Paper Fins. Gentle gusts too, with no lesson unless the meadow's was missed |
 | 3 | **Rain Belt** | 2,800 to 4,800 m | Keep the flame alive | Rain dims the flame; warm ember pockets refill it | Built: rain that dims the flame, Soaked, 23 ember pockets, and dangerous gusts |
-| 4 | **Storm Crown** | 4,800 to 7,000 m | The climax | The storm chases from below, with lightning strikes and warning flashes | Gusts, lightning, rain |
+| 4 | **Storm Crown** | 4,800 to 7,000 m | The climax | The storm chases from below, with lightning strikes and warning flashes | Built: 8 chases that build to a finale, strikes during them, a cloud ceiling to burst through. Gusts and rain between chases |
 | 5 | **Aurora** | 7,000 to 7,700 m | Calm reward, under 2 minutes | Aurora ribbons to ride for speed. Never any storms | Calm, short climb |
 | 6 | **Stars** | from 7,700 m | The ending | The constellation | Built |
 
@@ -45,6 +45,14 @@ Each layer changes the sky colors, and its name shows briefly as a banner when y
 - **Getting Soaked is gradual.** Water beads on the paper and it darkens before the lantern is wet through.
 - If the flame goes out, the pockets on the way back up glow again.
 
+**The Storm Crown in detail**
+- **The storm wall** rises from below in 8 short chases of about 20 seconds, with a rest after each. Climb and it falls behind; rest too long and it closes in. It is as fast for a weak flame as for a strong one.
+- **Each chase is harder than the last:** a faster wall, more lightning inside it, and strikes closer together. The first has no strikes.
+- **Being caught** costs some flame and about 20 to 30 m of height, and ends that chase. It never puts the flame out.
+- **Strikes during a chase** are the twist: let go just long enough for each one. They can't put the flame out either, but a weak flame climbs slowly.
+- **No gust blows during a chase,** because one says "let go" and the other says "climb".
+- **The breakout.** The last chase only ends at the top of the layer, and comes again if it catches you. A ceiling of black cloud lies across the top. Climbing through it bursts out into the Aurora with a flash and a Tailwind, and the storm is gone for good.
+
 Rules for every signature:
 - It can be played with one thumb, and is announced before it matters.
 - Missing a good thing costs nothing. Hitting a bad thing costs flame or speed, never a game over.
@@ -52,13 +60,13 @@ Rules for every signature:
 
 ### Buffs and debuffs
 All three are built. Short, and always visible on the lantern itself. Each arrives with the layer that uses it.
-- **Tailwind** (from updraft rings and aurora ribbons): 4 seconds of rising 2.5 times as fast as a full hold, and it burns no flame. Ribbons of wind wind around the lantern and shorten as it runs out. No gust starts during one, and one already blowing does little.
+- **Tailwind** (from updraft rings, aurora ribbons, and breaking out of the Storm Crown, where it lasts 5): 4 seconds of rising 2.5 times as fast as a full hold, and it burns no flame. Ribbons of wind wind around the lantern and shorten as it runs out. No gust starts during one, and one already blowing does little.
 - **Spark Magnet** (from fireflies): for 15 seconds the lantern pulls in motes from much farther away. The fireflies circle the lantern and leave one by one as it runs out.
 - **Soaked** (from about 13 seconds of heavy rain in the Rain Belt): heavier, so it rises about a third slower until an ember pocket or a dry spell of 9 seconds dries it. The paper turns dark and drips.
 
 ## Tension
 - **The flame is the fuel.** One strength, shown by the flame itself and a thin bar. Holding burns it and drifting restores it. A low flame lifts poorly, so short holds with rests beat holding on. Holding alone never puts it out; only weather can.
-- **Every danger is announced, and hurts as much as you are holding.** Let go in time and it does little.
+- **Every danger is announced, and hurts as much as you are holding.** Let go in time and it does little. The storm wall is the one exception: it is announced too, but climbing is the way out.
   - **Gusts** push down and sideways, and drain the flame. Being carried sideways costs nothing by itself. The first, in the Dusk Meadow, teaches the warning. Those in the Cloud Sea are gentle too, and neither can put the flame out. They are dangerous in the Rain Belt and Storm Crown. A gust gives about 3 seconds of warning, then blows in swells for about 5.
   - **Storms clear in place.** Their clouds and darkness fade where they are and never slide up the screen, which would look like falling.
   - **Rain** (Rain Belt, Storm Crown) makes holding burn faster and resting slower. In the Rain Belt it also dims the flame and soaks the lantern.

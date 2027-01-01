@@ -20,6 +20,11 @@
 //                                           //   (world px), its sideways px/s, and the camera's world px
 //            out, sink,                     // live: bool flame is out, 0..1 progress of the sink
 //            weather,                       // live: see below
+//            chase,                         // live: { phase,  '' | 'warn' | 'run' | 'caught'
+//                                           //   gap,    how far below the storm wall is: 0 touching, 1 the screen's foot
+//                                           //   power,  0..1 how far the climax has built
+//                                           //   near,   eased 0..1 while a chase is on
+//                                           //   hit, out }  seconds since it caught the lantern, and since breaking out
 //            ending,                        // live: null, or once the Stars are reached:
 //                                           //   { time,     seconds since then
 //                                           //     lantern,  1..0 size left as it turns into light
@@ -135,6 +140,32 @@
       dry: 9,              // seconds to dry out from Soaked in a dry spell
       slow: 0.35,          // share of rise speed lost
     },
+    // The storm that chases from below, in the Storm Crown. Each chase begins once the lantern passes
+    // `at`. pace is the wall's speed in times the lantern's drifting speed: a hold is holdMultiplier,
+    // and holding and resting in turn averages about 1.9 in the rain. bolts = seconds between strikes,
+    // 0 for none. The last has no end but the top of the layer, and comes again if it catches the lantern.
+    // No gust blows during a chase: one says "let go" and the other says "climb".
+    chase: {
+      list: [
+        { at: 4890, pace: 1.6,  seconds: 16, bolts: 0 },
+        { at: 5170, pace: 1.85, seconds: 18, bolts: 9 },
+        { at: 5450, pace: 2.0,  seconds: 20, bolts: 8 },
+        { at: 5720, pace: 2.05, seconds: 21, bolts: 7 },
+        { at: 5980, pace: 2.1,  seconds: 22, bolts: 6.5 },
+        { at: 6230, pace: 2.15, seconds: 22, bolts: 6 },
+        { at: 6480, pace: 2.18, seconds: 22, bolts: 5.5 },
+        { at: 6790, pace: 2.2,  bolts: 5 },
+      ],
+      warn: 3,             // seconds it takes to rise into view
+      reach: 7.5,          // seconds it would take to close the whole gap, at the lantern's drifting speed
+      lead: 0.9,           // the farthest ahead the lantern can get, so the wall stays in sight
+      firstBolt: 4,        // seconds into a chase before its first strike
+      rest: 9,             // fewest seconds between chases, with no gusts or strikes
+      caught: { cost: 0.3, seconds: 2.6, drag: 4 },   // fuel lost; time in its grip; drag in times the drifting speed
+      lift: 64,            // px the lantern moves up the screen, to show the wall
+      release: 5,          // seconds of Tailwind for breaking out at the top
+      ceiling: { from: 6976, to: 7000 },              // the black cloud across the top of the layer
+    },
     // Paper Fins: steering while holding. One entry per level.
     fins: {
       from: 1000,          // the altitude that unlocks them
@@ -199,6 +230,7 @@
     // push = gust m/s downward, gust/bolt = fuel lost if held throughout,
     // dim = share of the flame that the heaviest rain takes, until an ember pocket refills it,
     // soak = seconds of the heaviest rain until the lantern is Soaked,
+    // chase = the storm wall rises here (its strikes are in `chase`; `every` and `bolts` are for between chases),
     // rain = heaviest shower, deadly = whether it can put the flame out.
     layers: [
       { name: 'Dusk Meadow', start: 0,    moteValue: 1,
@@ -214,7 +246,7 @@
         weather: { every: 19, bolts: 0, push: 9, gust: 0.4, bolt: 0, rain: 1, dim: 0.45, soak: 13, deadly: true } },
       { name: 'Storm Crown', start: 4800, moteValue: 5,
         sky: ['#0e0f26', '#2a2350', '#58406f'], cloud: '#54486f', cloudAmount: 0.9,  stars: 0.05,
-        weather: { every: 15, bolts: 0.45, push: 13, gust: 0.4, bolt: 0.45, rain: 0.7, deadly: true } },
+        weather: { every: 15, bolts: 0.25, push: 13, gust: 0.4, bolt: 0.45, rain: 0.7, chase: true, deadly: true } },
       { name: 'Aurora',      start: 7000, moteValue: 8,
         sky: ['#050b24', '#0c2b4a', '#1c6a70'], cloud: '#2c6f7c', cloudAmount: 0.2,  stars: 0.8 },
       { name: 'Stars',       start: 7700, moteValue: 12,

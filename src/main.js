@@ -100,7 +100,7 @@
 
     game.holding = U.input.holding();
     U.state.step(game, view, dt);
-    view.lanternY = view.restY - U.tailwind.surge(game, view);
+    view.lanternY = view.restY - U.tailwind.surge(game, view) - U.chase.lift(game, view);
     U.motes.update(dt, view, game, t);
     U.flock.update(dt, view, game, t);
     U.fireflies.update(dt, view, game);
@@ -108,12 +108,18 @@
     U.birds.update(dt, view, game, t);
     U.embers.update(dt, view, game);
 
-    const zoom = U.tailwind.zoom(game);            // never below 1, so the edges stay covered
+    const shake = U.wall.shake(game, view, t);
+    // Never below 1, and a little above it while shaking, so the edges stay covered.
+    const near = Math.min(game.x, view.w - game.x, view.lanternY, view.h - view.lanternY);
+    const zoom = U.tailwind.zoom(game) * (1 + Math.max(Math.abs(shake[0]), Math.abs(shake[1])) / Math.max(40, near));
     ctx.save();
+    ctx.translate(shake[0], shake[1]);
     ctx.translate(game.x * (1 - zoom), view.lanternY * (1 - zoom));
     ctx.scale(zoom, zoom);
     U.sky.draw(ctx, view, game, t, dt);
     U.weather.drawBack(ctx, view, game, t, dt);
+    U.breakout.drawBack(ctx, view, game, t);
+    U.wall.drawBack(ctx, view, game, t);
     U.tailwind.drawBack(ctx, view, game, t);
     U.rings.drawBack(ctx, view, game, t);
     U.embers.draw(ctx, view, game, t);
@@ -126,6 +132,8 @@
     U.soaked.draw(ctx, view, game, t);
     U.rings.drawFront(ctx, view, game, t);
     U.birds.draw(ctx, view, game, t);
+    U.wall.drawFront(ctx, view, game);
+    U.breakout.drawFront(ctx, view, game, t);
     U.tailwind.drawFront(ctx, view, game, t);
     U.weather.drawFront(ctx, view, game, t, dt);
     U.ending.draw(ctx, view, game, t, dt);

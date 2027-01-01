@@ -666,7 +666,7 @@
     { y: 0.63, h: 0.36, speed: 0.07,  seed: 27, a: 0.42 },
   ];
   function drawAurora(ctx, view, alt, cam, t) {
-    const a = smooth(6700, 7700, alt) * (1 - smooth(8900, 9700, alt));
+    const a = smooth(6960, 7040, alt) * (1 - smooth(8900, 9700, alt));
     if (a <= 0.005) return;
     const W = Math.min(300, Math.round(view.w / 2.2)), H = Math.min(260, Math.round(view.h / 4));
     if (!veil || veil.width !== W || veil.height !== H) veil = canvas(W, H);
