@@ -6,10 +6,12 @@
   const C = U.config, F = C.fireflies, A = U.sky.art, TAU = Math.PI * 2;
   const { clamp, lerp, smooth, hash } = A;
 
-  const COUNT = 9;             // fireflies in a swarm
+  const COUNT = 14;            // fireflies in a swarm
   const shade = A.glow(48, [40, 34, 62], 1.2);
   const halo = A.glow(64, [190, 240, 84], 1.7);
   const core = A.glow(24, [250, 255, 205], 0.9);
+  const haze = A.glow(128, [150, 232, 96], 1.5);   // light around a whole swarm, so it shows from afar
+  const dusk = A.glow(128, [34, 44, 62], 1.3);
 
   const swarms = new Map();    // altitude -> world px, while near the screen
   const taken = new Set();     // altitudes already collected on this climb
@@ -48,20 +50,26 @@
   function drawFly(ctx, x, y, s, t, seed, alpha) {
     const blink = 0.45 + 0.55 * smooth(-0.5, 0.6, Math.sin(t * (1.6 + hash(seed, 3)) + seed * 2.4));
     ctx.globalAlpha = 0.5 * alpha;                 // a dusky shade, so the light shows on a pale sky
-    A.blit(ctx, shade, x, y, 24 * s, 24 * s);
+    A.blit(ctx, shade, x, y, 32 * s, 32 * s);
     ctx.globalAlpha = blink * alpha;
-    A.blit(ctx, halo, x, y, 30 * s, 30 * s);
-    A.blit(ctx, core, x, y, 9 * s, 9 * s);
+    A.blit(ctx, halo, x, y, 44 * s, 44 * s);
+    A.blit(ctx, core, x, y, 13 * s, 13 * s);
   }
 
   // Each firefly's own wandering path around the middle of its swarm.
-  const swarmX = (i, t) => Math.sin(t * (0.5 + hash(i, 11) * 0.5) + i * 2.2) * (16 + hash(i, 12) * 32);
-  const swarmY = (i, t) => Math.cos(t * (0.45 + hash(i, 13) * 0.5) + i * 1.3) * (12 + hash(i, 14) * 24);
+  const swarmX = (i, t) => Math.sin(t * (0.5 + hash(i, 11) * 0.5) + i * 2.2) * (18 + hash(i, 12) * 44);
+  const swarmY = (i, t) => Math.cos(t * (0.45 + hash(i, 13) * 0.5) + i * 1.3) * (14 + hash(i, 14) * 34);
 
   function draw(ctx, view, game, t) {
     const s = view.scale;
     swarms.forEach((wx, alt) => {
       const x = screenX(wx, view, game), y = screenY(alt, view, game);
+      ctx.globalAlpha = 0.45;
+      A.blit(ctx, dusk, x, y, 240 * s, 200 * s);
+      ctx.globalCompositeOperation = 'lighter';
+      ctx.globalAlpha = 0.62 + 0.18 * Math.sin(t * 2.2);
+      A.blit(ctx, haze, x, y, 230 * s, 190 * s);
+      ctx.globalCompositeOperation = 'source-over';
       for (let i = 0; i < COUNT; i++) drawFly(ctx, x + swarmX(i, t) * s, y + swarmY(i, t) * s, s, t, i, 1);
     });
     if (from && game.magnet > 0 && !game.ending) {

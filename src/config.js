@@ -80,9 +80,9 @@
     },
     // Firefly swarms, which give the Spark Magnet. Sizes as above.
     fireflies: {
-      alts: [205, 560, 745, 935],
+      alts: [80, 180, 245, 365, 490, 570, 710, 790, 935],   // clear of the first gust
       seconds: 15,         // how long the magnet lasts
-      reach: 190,          // they drift toward the lantern from here
+      reach: 230,          // they drift toward the lantern from here
       touch: 75,
     },
 

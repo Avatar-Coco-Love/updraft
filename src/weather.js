@@ -116,9 +116,10 @@
   // ---------- private, eased state ----------
 
   let rain = 0, rainRun = 0;                       // strength, seconds of falling
-  let press = 0, gather = 0, blow = 0, blowRun = 0, force = 1;  // shelf, warning lines, racing lines
+  let press = 0, shelfIn = 0, gather = 0, blow = 0, blowRun = 0, force = 1;  // storm's darkness, how far the
+                                                   // shelf has come down, warning lines, racing lines
   let blowSide = -1, lastCam = null;               // the way the lines blow; camera last frame
-  let head = 0, lit = 0, leader = 0, boltX = 0, boltSide = 1, boltSeed = null;
+  let head = 0, headIn = 0, lit = 0, leader = 0, boltX = 0, boltSide = 1, boltSeed = null;
   let struck = null, age = 9;                      // seed of the last strike, seconds since
   let charging = false, lastX = null, driftX = 0;  // bolt warning last frame; lantern's sideways px/s
   let cue = 0, cueHeld = 0, cueSize = 1;           // the warning ring: strength, 0..1 in danger, 1..0 closing in
@@ -141,14 +142,17 @@
 
   // ---------- gusts ----------
 
+  // The shelf comes down from the top, but never goes back up: clouds sliding up the screen
+  // look just like the lantern falling. It thins out where it is, sinking a little as it does,
+  // the way everything passes a rising lantern.
   function drawShelf(ctx, view, cam, t) {
-    const s = view.scale;
+    const s = view.scale, passed = 1 + 0.25 * (1 - clamp(press / Math.max(shelfIn, 0.01)));
     for (let j = 0; j < 2; j++) {
       const w = Math.round(SW * (j ? 1.15 : 1.6) * s), h = Math.min(view.h * 0.5, SH * 1.35 * s) * (j ? 1 : 1.25);
-      const y = -h * (1 - press * (j ? 0.92 : 1)) - h * 0.06;
-      ctx.globalAlpha = clamp(press * 2.5) * (j ? 1 : 0.7);
+      const y = -h * (1 - shelfIn * (j ? 0.92 : 1)) - h * 0.06, tall = (y + h) * passed - y;   // stretched, so its top stays hidden
+      ctx.globalAlpha = (shelfIn > press + 0.01 ? smooth(0, 1, press / shelfIn) : 1) * clamp(shelfIn * 2.5) * (j ? 1 : 0.7);
       const x0 = -Math.round(wrap(t * (j ? 46 : -24) * s + j * 90 + cam * (j ? 0.5 : 0.35), w) * 2) / 2;   // whole pixels, so tiles meet cleanly
-      for (let x = x0; x < view.w; x += w) ctx.drawImage(shelf, x, y, w, h);
+      for (let x = x0; x < view.w; x += w) ctx.drawImage(shelf, x, y, w, tall);
     }
   }
 
@@ -233,7 +237,7 @@
     const s = view.scale, w = 330 * s, h = 210 * s, y = h * 0.28;
     if (head > 0.01) {
       ctx.globalAlpha = head;
-      A.blit(ctx, cloudDark, boltX, y - (1 - head) * 50 * s, w, h);
+      A.blit(ctx, cloudDark, boltX, y - (1 - headIn) * 50 * s, w, h);
     }
     const on = age < 1.2, glow = on ? 1 - smooth(0.1, 1.1, age) : 0;
     ctx.globalCompositeOperation = 'lighter';
@@ -242,7 +246,7 @@
       ctx.globalAlpha = light * 0.45;
       A.blit(ctx, violet, boltX, y, w * 1.25, h * 1.5);
       ctx.globalAlpha = light;
-      A.blit(ctx, cloudLit, boltX, y - (1 - head) * 50 * s, w, h);
+      A.blit(ctx, cloudLit, boltX, y - (1 - headIn) * 50 * s, w, h);
     }
     if (bolt && (on || leader > 0.01)) {
       ctx.save();
@@ -286,7 +290,10 @@
     rainRun = rain > 0.01 ? rainRun + dt : 0;
 
     if (gust) { blowSide = W.side < 0 ? -1 : 1; force = W.force; }
-    press = ease(press, gust ? W.force * (warn ? 0.2 + 0.72 * smooth(0, 1, W.k) : 1 - smooth(0.75, 1, W.k)) : 0, gust ? 9 : 3, dt);
+    // The sky only starts to clear once the wind has dropped, and takes a few seconds over it.
+    const over = gust && !warn && W.k > 0.9;
+    press = ease(press, gust && !over ? W.force * (warn ? 0.2 + 0.72 * smooth(0, 1, W.k) : 1) : 0, gust && !over ? 9 : 1.3, dt);
+    shelfIn = press < 0.01 ? 0 : Math.max(shelfIn, press);
     gather = gust && warn ? ease(gather, W.k, 12, dt) : ease(gather, 0, 9, dt);
     const hit = gust && !warn;
     blow = ease(blow, hit ? clamp(W.wind) * W.force : 0, hit ? 14 : 5, dt);
@@ -314,6 +321,7 @@
       leader = ease(leader, 0, 8, dt);
     }
     head = ease(head, (strike && warn) || age < 0.45 ? 1 : 0, strike ? 5 : 3, dt);
+    headIn = head < 0.01 ? 0 : Math.max(headIn, head);   // like the shelf, it fades without rising
     // A strike that puts the flame out ends its event at once, so 'hit' is never seen.
     const fatal = charging && game.out;
     charging = strike && warn;

@@ -23,7 +23,7 @@ Each layer changes the sky colors, and its name shows briefly as a banner when y
 
 | # | Layer | Height | Mood | Signature | Now |
 |---|---|---|---|---|---|
-| 1 | **Dusk Meadow** | 0 to 1,000 m | Calm tutorial | Lost lanterns to free, which join the flock. Fireflies to collect. One very gentle first gust that teaches "let go!" | Built: 4 lost lanterns, 4 firefly swarms, the first gust |
+| 1 | **Dusk Meadow** | 0 to 1,000 m | Calm tutorial | Lost lanterns to free, which join the flock. Fireflies to collect. One very gentle first gust that teaches "let go!" | Built: 4 lost lanterns, 9 firefly swarms, the first gust |
 | 2 | **Cloud Sea** | 1,000 to 2,800 m | First speed rush | Updraft rings that boost you, and bird flocks to avoid. **Paper Fins** unlock here | Gentle gusts, with no lesson unless the meadow's was missed |
 | 3 | **Rain Belt** | 2,800 to 4,800 m | Keep the flame alive | Rain dims the flame; warm ember pockets refill it | Rain and gusts |
 | 4 | **Storm Crown** | 4,800 to 7,000 m | The climax | The storm chases from below, with lightning strikes and warning flashes | Gusts, lightning, rain |
@@ -32,7 +32,7 @@ Each layer changes the sky colors, and its name shows briefly as a banner when y
 
 **The Dusk Meadow in detail**
 - **Lost lanterns** hang dark along the path, on a long thread or tangled with a kite. Being close warms one until it comes loose: under 2 seconds while drifting, much slower while holding. So letting go beside one is how you free it. One that is missed is simply left behind.
-- **Fireflies** float in the path. Touching a swarm gives the Spark Magnet.
+- **Fireflies** are common, and float in the path as a glowing green cloud. Touching a swarm gives the Spark Magnet.
 - **The first gust** comes once, a little past 400 m, and waits until you are holding so there is something to let go of. It looks and pushes about half as strong as a storm gust, and can't put the flame out.
 
 Rules for every signature:
@@ -50,6 +50,7 @@ The Spark Magnet is built; the others are planned. Short, and always visible on 
 - **The flame is the fuel.** One strength, shown by the flame itself and a thin bar. Holding burns it and drifting restores it. A low flame lifts poorly, so short holds with rests beat holding on. Holding alone never puts it out; only weather can.
 - **Every danger is announced, and hurts as much as you are holding.** Let go in time and it does little.
   - **Gusts** push down and sideways, and drain the flame. Being carried sideways costs nothing by itself. The first, in the Dusk Meadow, teaches the warning. Those in the Cloud Sea are gentle too, and neither can put the flame out. They are dangerous in the Rain Belt and Storm Crown. A gust gives about 3 seconds of warning, then blows in swells for about 5.
+  - **Storms clear in place.** Their clouds and darkness fade where they are and never slide up the screen, which would look like falling.
   - **Rain** (Rain Belt, Storm Crown) makes holding burn faster and resting slower.
   - **Lightning** (Storm Crown) builds as a glow in the cloud, then strikes once.
   - **The warning ring** closes in on the lantern before every gust and strike: thick and coral while you hold, thin and pale once you let go. The sky darkens under a gust too.
