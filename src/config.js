@@ -3,8 +3,10 @@
 // Shared shapes, passed to every module:
 //   game = { alt, light, flame, time, motes,   // saved (metres, count, level, seconds, count)
 //            fuel,                          // saved: 0..1 strength of the burning flame
-//            holding, boost, speed, x, tilt,   // live: bool, 0..1 eased hold, m/s, screen px, radians
+//            holding, boost, speed, x, tilt,   // live: bool, 0..1 eased hold, m/s up, screen px, radians
 //            sway,                          // live: sway phase, radians
+//            wander, slide, cam,            // live: where the wind has carried the lantern sideways
+//                                           //   (world px), its sideways px/s, and the camera's world px
 //            out, sink,                     // live: bool flame is out, 0..1 progress of the sink
 //            weather,                       // live: see below
 //            trailer }                         // bool
@@ -12,13 +14,14 @@
 //               wind,       // 0..1 downward gust strength; a faint stir while warning, full on the hit
 //               kind,       // '' | 'gust' | 'bolt': the one event in progress
 //               stage, k,   // 'warn' | 'hit', and 0..1 progress through that stage
-//               side,       // -1 or 1: which side of the lantern a bolt comes down
+//               side,       // -1 or 1: the way a gust blows, or which side a bolt comes down
 //               seed }      // integer, new for each event
 //   view = { w, h,       // canvas size in CSS px
 //            cx, playW,  // centre and width of the play column in CSS px
 //            lanternY,   // the lantern's fixed screen y
 //            scale }     // size multiplier for art (1 on a typical phone)
 // World to screen: y = view.lanternY - (worldAlt - game.alt) * config.pxPerMetre
+//                  x = view.cx + worldX - game.cam, times a parallax below 1 for anything far away
 (function (U) {
   'use strict';
 
@@ -35,10 +38,23 @@
 
     moteSpacing: 9,        // average metres between motes
     moteCatchRadius: 62,   // CSS px on a 390px-wide play column
-    moteSpread: 0.35,      // motes sit within this fraction of playW either side of centre
+    moteColumn: 0.60,      // one mote per this fraction of playW, repeating forever sideways
 
-    swayPeriod: 5.5,       // seconds for one full side-to-side sway
-    swayWidth: 0.36,       // sway reach either side of centre, as a fraction of playW
+    // How the lantern moves sideways. All of its feel is tuned here.
+    // Sizes are CSS px on a 390px-wide play column, and grow with it.
+    sway: {
+      width: 9,            // px either side of centre in still air; 0 = perfectly still
+      period: 11,          // seconds for one full side-to-side sway
+      tilt: 0.03,          // radians it leans as it sways
+    },
+    wind: {
+      breeze: 9,           // px/s the calm air carries it; wanders left and right over minutes
+      gust: 24,            // px/s sideways for each m/s of a gust's push (see layers)
+      catchUp: 0.45,       // seconds for the lantern to take up the wind's speed
+      lean: 0.22,          // radians it leans in the strongest gust
+      camera: 0.55,        // seconds the camera trails behind; higher = gusts throw it further off centre
+    },
+
     boostIn: 0.35,         // seconds to ease into a held boost
     boostOut: 0.6,         // seconds to ease back to drifting
 

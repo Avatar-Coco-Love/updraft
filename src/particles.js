@@ -23,7 +23,7 @@
   }));
 
   let next = 0, emberDebt = 0, streakDebt = 0;
-  let lanternX = 0, lanternY = 0, scale = 1;
+  let lanternX = 0, lanternY = 0, scale = 1, lastCam = null;
 
   function spawn(kind, x, y, vx, vy, life, size) {
     // Prefer a free slot near the cursor; otherwise reuse the oldest-ish one.
@@ -53,6 +53,9 @@
 
   function update(dt, view, game) {
     dt = Math.min(dt, 0.1);
+    // Particles live in screen px, so the camera's move slides them all the other way.
+    const pan = lastCam === null ? 0 : lastCam - game.cam;
+    lastCam = game.cam;
     lanternX = game.x; lanternY = view.lanternY; scale = view.scale;
     const s = scale, boost = game.boost || 0;
     // How fast the world slides down, or up when sinking.
@@ -77,6 +80,7 @@
       const p = pool[i];
       if (!p.kind) continue;
       p.age += dt;
+      p.x += pan; p.ox += pan;
       if (p.age >= p.life || p.y > view.h + 220 * s) { p.kind = 0; continue; }
       if (p.kind === FLOW) {
         const k = A.clamp(p.age / p.life), e = k * k, bow = Math.sin(k * Math.PI);

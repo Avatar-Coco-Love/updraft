@@ -119,7 +119,7 @@
     A.blit(ctx, inner, 0, 4 * s, (190 + boost * 50) * s, (205 + boost * 60) * s);
     ctx.globalCompositeOperation = 'source-over';
 
-    ctx.rotate((game.tilt || 0) + Math.sin(t * 0.8) * 0.02);
+    ctx.rotate(game.tilt || 0);
     ctx.scale(s, s);
 
     // The baked paper, then again as added light when the flame flares.

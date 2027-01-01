@@ -1,5 +1,5 @@
 // Updraft: the whole backdrop (gradient, stars, moon, clouds, meadow, aurora).
-// Everything is a pure function of game.alt and t, so a loaded save looks right.
+// Everything is a pure function of game.alt, game.cam and t, so a loaded save looks right.
 // Expensive shapes are baked once into small sprites; frames only blit them.
 (function (U) {
   'use strict';
@@ -337,14 +337,16 @@
   // ---------- stars, moon, milky way ----------
 
   // At the top of the sky a third of the stars gather along the milky way.
-  function starX(i, y, view, alt) {
-    const x = hash(i, 1) * view.w, a = i % 3 ? 0 : smooth(7200, 9500, alt);
+  // Those hold still, like the milky way; the rest slide a little with the camera.
+  function starX(i, y, view, alt, slide) {
+    if (i % 3) return wrap(hash(i, 1) * (view.w + 40) - slide, view.w + 40) - 20;
+    const x = hash(i, 1) * view.w, a = smooth(7200, 9500, alt);
     if (!a) return x;
     const mid = view.w * 0.5 + view.h * 0.42 - y;
     return lerp(x, mid + (hash(i, 1) + hash(i, 9) - 1) * Math.max(view.w, view.h) * 0.36, a);
   }
 
-  function drawStars(ctx, view, alt, t, amount) {
+  function drawStars(ctx, view, alt, cam, t, amount) {
     if (amount < 0.02) return;
     const { w, h } = view, band = h + 40;
     const n = Math.round(Math.min(300, 100 + w * h / 4200)) * 2;
@@ -357,7 +359,7 @@
       if (a < 0.02) continue;
       const s = big ? (20 + size * 16) : 2.8 + size * size * 4.4;
       ctx.globalAlpha = a > 1 ? 1 : a;
-      blit(ctx, big ? starGlow : starDot, starX(i, y, view, alt), y, s, s);
+      blit(ctx, big ? starGlow : starDot, starX(i, y, view, alt, cam * depth * 0.5), y, s, s);
     }
     // A shooting star now and then, in the clear high sky.
     const slot = Math.floor(t / 11), life = (t - slot * 11 - 4) / 0.9;
@@ -408,23 +410,27 @@
     { p: 0.72, row: 900, width: 1080, wind: 13, alpha: 0.34, near: 1, gap: 1300, fill: 0.9 },
   ];
 
-  function drawClouds(ctx, view, alt, t) {
+  function drawClouds(ctx, view, alt, cam, t) {
     const s = view.scale;
     for (let d = 0; d < DEPTHS.length; d++) {
       const D = DEPTHS[d], row = D.row * s, pxm = U.config.pxPerMetre * D.p;
       const scroll = alt * pxm, maxH = D.width * s * 0.5;
       const first = Math.floor((scroll - maxH) / row), last = Math.ceil((scroll + view.h + maxH) / row);
-      const span = view.w + D.width * s * 1.3, n = Math.max(1, Math.round(view.w / (D.gap * s)));
+      // Each row is an endless line of cells with at most one cloud in each.
+      const cell = (view.w + D.width * s * 1.3) / Math.max(1, Math.round(view.w / (D.gap * s)));
+      const edge = D.width * s * 0.65, shift = t * D.wind * s - cam * D.p;
+      const c0 = Math.floor((-edge - shift) / cell) - 1, c1 = Math.floor((view.w + edge - shift) / cell);
       for (let k = first; k <= last; k++) {
         const y = view.h - (k * row - scroll);
         // Each row's density belongs to the row itself, so nothing fades in on screen.
         const amount = amountAt((k * row - view.h * 0.5) / pxm);
-        for (let c = 0; c < n; c++) {
-          const id = k * 16 + c + d * 9973;
+        for (let c = c0; c <= c1; c++) {
+          const id = k * 16 + d * 9973 + Math.imul(c, 104729);
           const a = clamp((amount * D.fill - hash(id, 4)) * 4) * D.alpha;
           if (a < 0.01) continue;
           const size = D.width * s * (0.62 + hash(id, 5) * 0.62);
-          const x = wrap((c + hash(id, 6) * 0.9) / n * span + t * D.wind * s, span) - D.width * s * 0.65;
+          const x = (c + hash(id, 6) * 0.9) * cell + shift;
+          if (x < -size / 2 || x > view.w + size / 2) continue;
           const img = tinted[D.near][d === 3 ? 4 + (id & 1) : Math.floor(hash(id, 7) * clouds.length)];
           ctx.globalAlpha = a;
           blit(ctx, img, x, y + (hash(id, 8) - 0.5) * row * 0.7, size, size * CH / CW);
@@ -435,14 +441,15 @@
   }
 
   // The sea of cloud below you: overlapping rows that stand on the bottom edge.
+  // p: sideways parallax against the play field
   const ROWS = [
-    { y: 0.70, size: 250, step: 100, wind: 1.2, near: 0, a: 0.8 },
-    { y: 0.77, size: 330, step: 130, wind: 2.2, near: 0, a: 0.9 },
-    { y: 0.85, size: 430, step: 170, wind: 3.6, near: 1, a: 0.92 },
-    { y: 0.95, size: 540, step: 215, wind: 5.2, near: 1, a: 0.95 },
-    { y: 1.06, size: 680, step: 270, wind: 7.5, near: 1, a: 0.97 },
+    { y: 0.70, size: 250, step: 100, wind: 1.2, p: 0.05, near: 0, a: 0.8 },
+    { y: 0.77, size: 330, step: 130, wind: 2.2, p: 0.09, near: 0, a: 0.9 },
+    { y: 0.85, size: 430, step: 170, wind: 3.6, p: 0.15, near: 1, a: 0.92 },
+    { y: 0.95, size: 540, step: 215, wind: 5.2, p: 0.22, near: 1, a: 0.95 },
+    { y: 1.06, size: 680, step: 270, wind: 7.5, p: 0.32, near: 1, a: 0.97 },
   ];
-  function drawBank(ctx, view, alt, t) {
+  function drawBank(ctx, view, alt, cam, t) {
     const stand = curve(BANK, alt);
     if (stand <= 0) return;
     const s = view.scale;
@@ -450,7 +457,7 @@
       const R = ROWS[r], step = R.step * s, size = R.size * s;
       const y0 = R.y * view.h + (1 - stand) * (view.h * 0.42 + r * 50 * s);
       if (y0 - size * 0.4 > view.h) continue;
-      const shift = t * R.wind * s, first = Math.floor((-size - shift) / step), last = Math.ceil((view.w + size - shift) / step);
+      const shift = t * R.wind * s - cam * R.p, first = Math.floor((-size - shift) / step), last = Math.ceil((view.w + size - shift) / step);
       if (r === 1) {                         // mist fills in beneath the first row
         const fog = ctx.createLinearGradient(0, y0 - 20 * s, 0, y0 + 130 * s), c = mix(palette.cloud, palette.mid, 0.5);
         fog.addColorStop(0, css(c, 0));
@@ -487,6 +494,15 @@
     return gh * (1 - H.top) + (0.5 - ridge) * 2 * H.amp * gh + gh * 0.12;
   }
 
+  // The meadow is a strip of ground that repeats forever. Past the seam each crest
+  // eases back into its own beginning.
+  const stripWidth = (view) => Math.round(Math.max(view.w * 1.25, 900 * view.scale));
+  function groundY(i, x, s, gh, strip) {
+    x = wrap(x, strip);
+    const y = crestY(HILLS[i], i, x, s, gh), k = smooth(strip - 260 * s, strip, x);
+    return k ? lerp(y, crestY(HILLS[i], i, x - strip, s, gh), k) : y;
+  }
+
   function tree(g, x, y, h, seed) {
     g.beginPath();
     if (seed < 0.55) {                       // slim poplar / cypress
@@ -504,94 +520,110 @@
 
   function buildMeadow(view) {
     const s = view.scale, gh = Math.min(view.h * 0.42, 400 * s);
-    const ratio = Math.min(2, window.devicePixelRatio || 1, 3200 / view.w);
-    meadow = { w: view.w, h: view.h, s, gh, hills: [], blades: [], lights: [] };
+    const strip = stripWidth(view), lap = 2;   // lap: px baked past the seam, so copies overlap
+    const ratio = Math.min(2, window.devicePixelRatio || 1, 3200 / strip);
+    // Paints something at x, and again across the seam if it overhangs an edge.
+    const around = (x, paint) => {
+      paint(x);
+      if (x < 60 * s) paint(x + strip);
+      if (x > strip - 60 * s) paint(x - strip);
+    };
+    meadow = { w: view.w, h: view.h, s, gh, strip, hills: [], blades: [], lights: [] };
     HILLS.forEach((H, i) => {
-      const c = canvas(view.w * ratio, gh * ratio), g = c.getContext('2d');
-      g.scale(ratio, ratio);
+      const c = canvas((strip + lap) * ratio, gh * ratio), g = c.getContext('2d');
+      const ground = (x) => groundY(i, x, s, gh, strip);
+      g.scale(c.width / (strip + lap), c.height / gh);
       const grad = g.createLinearGradient(0, gh * (1 - H.top), 0, gh);
       grad.addColorStop(0, H.crest);
       grad.addColorStop(1, H.foot);
       g.fillStyle = grad;
       g.beginPath();
       g.moveTo(-5, gh + 5);
-      for (let x = -5; x <= view.w + 5; x += 3) g.lineTo(x, crestY(H, i, x, s, gh));
-      g.lineTo(view.w + 5, gh + 5);
+      for (let x = -5; x <= strip + 5; x += 3) g.lineTo(x, ground(x));
+      g.lineTo(strip + 8, gh + 5);
       g.fill();
 
       if (i === 1 || i === 2) {              // copses, and a few lit windows
         g.fillStyle = mixHex(H.crest, '#1d1232', i === 1 ? 0.12 : 0.22);
-        for (let k = 0; k * 11 * s < view.w; k++) {
+        for (let k = 0; (k + 1) * 11 * s < strip; k++) {
           const x = (k + hash(k, i * 7)) * 11 * s;
           if (noise(x / s * 0.016 + i * 13, 4) < 0.56) continue;
-          tree(g, x, crestY(H, i, x, s, gh) + 3 * s, (i === 1 ? 13 : 25) * s * (0.6 + hash(k, 31) * 0.7), hash(k, 32));
+          around(x, (at) => tree(g, at, ground(x) + 3 * s, (i === 1 ? 13 : 25) * s * (0.6 + hash(k, 31) * 0.7), hash(k, 32)));
         }
-        for (let k = 0; k * 42 * s < view.w; k++) {
+        for (let k = 0; (k + 1) * 42 * s < strip; k++) {
           const x = (k + hash(k, 61 + i)) * 42 * s;
-          if (noise(x / s * 0.008 + 30 * i, 9) > 0.52) meadow.lights.push([x, crestY(H, i, x, s, gh) + (12 + hash(k, 62) * 22) * s, i, hash(k, 63)]);
+          if (noise(x / s * 0.008 + 30 * i, 9) > 0.52) meadow.lights.push([x, ground(x) + (12 + hash(k, 62) * 22) * s, i, hash(k, 63)]);
         }
       }
       if (i === 1 || i === 2) {              // grassy dabs that follow the slope
         g.lineWidth = 1.1 * s;
-        for (let k = 0; k < view.w * (i === 1 ? 0.35 : 0.7) / s; k++) {
-          const x = hash(k, 91 + i) * view.w, deep = Math.pow(hash(k, 92 + i), 1.6), y = crestY(H, i, x, s, gh) + (2 + deep * 90) * s;
+        for (let k = 0; k < strip * (i === 1 ? 0.35 : 0.7) / s; k++) {
+          const x = hash(k, 91 + i) * strip, deep = Math.pow(hash(k, 92 + i), 1.6), y = ground(x) + (2 + deep * 90) * s;
           const b = (2 + deep * 4 + hash(k, 94) * 2) * s * (i === 1 ? 0.7 : 1);
           g.strokeStyle = hash(k, 93) > 0.45 ? `rgba(244,166,138,${0.2 * (1 - deep * 0.7)})` : `rgba(40,20,56,${0.22 * (1 - deep * 0.5)})`;
-          g.beginPath();
-          g.moveTo(x, y);
-          g.lineTo(x + b * 0.35, y - b);
-          g.stroke();
+          around(x, (at) => {
+            g.beginPath();
+            g.moveTo(at, y);
+            g.lineTo(at + b * 0.35, y - b);
+            g.stroke();
+          });
         }
       }
       if (i === 3) {                         // baked short grass, flowers
         g.strokeStyle = H.crest;
         g.lineWidth = 1.3 * s;
         g.beginPath();
-        for (let x = 0; x < view.w; x += 1.5 * s) {
-          const y = crestY(H, i, x, s, gh), b = (5 + hash(x * 7, 5) * 12) * s, lean = (noise(x / s * 0.03, 2) - 0.4) * 12 * s;
-          g.moveTo(x, y + 2);
-          g.quadraticCurveTo(x, y - b * 0.6, x + lean, y - b);
+        for (let x = 0; x < strip; x += 1.5 * s) {
+          const y = ground(x), b = (5 + hash(x * 7, 5) * 12) * s, lean = (noise(x / s * 0.03, 2) - 0.4) * 12 * s;
+          around(x, (at) => {
+            g.moveTo(at, y + 2);
+            g.quadraticCurveTo(at, y - b * 0.6, at + lean, y - b);
+          });
         }
         g.stroke();
-        for (let k = 0; k < view.w * 1.1 / s; k++) {   // layered tufts down the near slope, then flowers
-          const x = hash(k, 97) * view.w, deep = hash(k, 98), y = crestY(H, i, x, s, gh) + (8 + deep * 95) * s, b = (8 + deep * 14) * s;
+        for (let k = 0; k < strip * 1.1 / s; k++) {   // layered tufts down the near slope, then flowers
+          const x = hash(k, 97) * strip, deep = hash(k, 98), y = ground(x) + (8 + deep * 95) * s, b = (8 + deep * 14) * s;
           const lean = (noise(x / s * 0.03, 2) - 0.4) * 14 * s;
           g.strokeStyle = deep < 0.5 ? `rgba(122,68,104,${0.34 - deep * 0.3})` : `rgba(74,44,92,${0.3})`;
-          g.beginPath();
-          g.moveTo(x, y);
-          g.quadraticCurveTo(x, y - b * 0.6, x + lean, y - b);
-          g.stroke();
-          if (k % 9 === 0) {
+          around(x, (at) => {
+            g.beginPath();
+            g.moveTo(at, y);
+            g.quadraticCurveTo(at, y - b * 0.6, at + lean, y - b);
+            g.stroke();
+            if (k % 9) return;
             g.fillStyle = ['rgba(255,196,150,.8)', 'rgba(236,140,160,.75)', 'rgba(255,226,190,.7)'][k % 3];
             g.beginPath();
-            g.arc(x + lean, y - b, (1 + hash(k, 99) * 1.1) * s, 0, TAU);
+            g.arc(at + lean, y - b, (1 + hash(k, 99) * 1.1) * s, 0, TAU);
             g.fill();
-          }
+          });
         }
       }
       meadow.hills.push(c);
     });
     // Tall blades that sway every frame.
-    for (let k = 0; k * 9 * s < view.w; k++) {
+    for (let k = 0; (k + 1) * 9 * s < strip; k++) {
       const x = (k + hash(k, 71)) * 9 * s, tuft = noise(x / s * 0.02, 7);
-      meadow.blades.push([x, crestY(HILLS[3], 3, x, s, gh) + 3, (12 + tuft * 38 * hash(k, 72)) * s, hash(k, 73)]);
+      meadow.blades.push([x, groundY(3, x, s, gh, strip) + 3, (12 + tuft * 38 * hash(k, 72)) * s, hash(k, 73)]);
     }
   }
   const mixHex = (a, b, k) => css(mix(hex(a), hex(b), k));
 
-  function drawMeadow(ctx, view, alt, t) {
+  function drawMeadow(ctx, view, alt, cam, t) {
     if (alt > 110) return;
     if (!meadow || meadow.w !== view.w || meadow.h !== view.h || meadow.s !== view.scale) buildMeadow(view);
-    const { gh, s } = meadow, k = gh / 300;
+    const { gh, s, strip } = meadow, k = gh / 300;
+    // Hills slide sideways at the same share of the camera's move as they sink.
+    const slideOf = (i) => cam * HILLS[i].sink * k / U.config.pxPerMetre;
+    const onScreen = (x, slide) => wrap(x - slide + 60 * s, strip) - 60 * s;
     for (let i = 0; i < HILLS.length; i++) {
-      const y = view.h - gh + alt * HILLS[i].sink * k;
-      if (y < view.h) ctx.drawImage(meadow.hills[i], 0, y, view.w, gh);
+      const y = view.h - gh + alt * HILLS[i].sink * k, slide = slideOf(i);
+      if (y < view.h) for (let x = -wrap(slide, strip); x < view.w; x += strip) ctx.drawImage(meadow.hills[i], x, y, strip + 2, gh);
       for (const [lx, ly, hill, seed] of meadow.lights) {
         if (hill !== i || y + ly > view.h) continue;
         ctx.globalAlpha = 0.55 + 0.15 * Math.sin(t * 1.3 + seed * 30);
-        blit(ctx, warmDot, lx, y + ly, 11 * s, 11 * s);
+        blit(ctx, warmDot, onScreen(lx, slide), y + ly, 11 * s, 11 * s);
       }
-      if (i === 0 || i === 1) drawFarLanterns(ctx, view, t, y, i);
+      if (i === 0 || i === 1) drawFarLanterns(ctx, view, slide, t, y, i);
       ctx.globalAlpha = 1;
     }
     const y0 = view.h - gh + alt * HILLS[3].sink * k;
@@ -599,8 +631,11 @@
     ctx.strokeStyle = HILLS[3].crest;
     ctx.lineWidth = 1.6 * s;
     ctx.beginPath();
-    for (const [x, y, b, seed] of meadow.blades) {
-      const sway = (noise(x / s * 0.01 - t * 0.5, 3) - 0.35) * b * 0.9 + Math.sin(t * 1.6 + seed * 9) * b * 0.05;
+    const near = slideOf(3);
+    for (const [home, y, b, seed] of meadow.blades) {
+      const x = onScreen(home, near);
+      if (x > view.w + 60 * s) continue;
+      const sway = (noise(home / s * 0.01 - t * 0.5, 3) - 0.35) * b * 0.9 + Math.sin(t * 1.6 + seed * 9) * b * 0.05;
       ctx.moveTo(x, y0 + y);
       ctx.quadraticCurveTo(x, y0 + y - b * 0.6, x + sway, y0 + y - b);
     }
@@ -608,11 +643,11 @@
   }
 
   // Other people's lanterns, tiny above the hills.
-  function drawFarLanterns(ctx, view, t, y, hill) {
-    const s = view.scale, n = Math.max(5, Math.round(view.w / (100 * s)));
+  function drawFarLanterns(ctx, view, slide, t, y, hill) {
+    const s = view.scale, span = view.w + 60 * s, n = Math.max(5, Math.round(view.w / (100 * s)));
     for (let j = 0; j < n; j++) {
       const q = hash(j, 101 + hill), u = wrap(t * (0.006 + q * 0.004) + hash(j, 103 + hill), 1);
-      const x = (j + hash(j, 102 + hill)) / n * view.w + Math.sin(t * 0.2 + j * 3) * 5 * s;
+      const x = wrap((j + hash(j, 102 + hill)) / n * span - slide, span) - 30 * s + Math.sin(t * 0.2 + j * 3) * 5 * s;
       const size = (hill ? 15 : 9) * s * (0.8 + q * 0.5), ly = y + meadow.gh * (0.42 - u * 0.75);
       ctx.globalAlpha = Math.sin(u * Math.PI) * 0.9;
       blit(ctx, warmDot, x, ly, size * 1.5, size * 1.5);
@@ -629,7 +664,7 @@
     { y: 0.50, h: 0.42, speed: -0.04, seed: 11, a: 0.75 },
     { y: 0.63, h: 0.36, speed: 0.07,  seed: 27, a: 0.42 },
   ];
-  function drawAurora(ctx, view, alt, t) {
+  function drawAurora(ctx, view, alt, cam, t) {
     const a = smooth(6700, 7700, alt) * (1 - smooth(8900, 9700, alt));
     if (a <= 0.005) return;
     const W = Math.min(300, Math.round(view.w / 2.2)), H = Math.min(260, Math.round(view.h / 4));
@@ -652,9 +687,9 @@
     g.globalCompositeOperation = 'lighter';
     const reach = W / H > 0.8 ? 4.2 : 2;    // more folds on wide screens
     for (const C of CURTAINS) {
-      const n = Math.round(W * 1.25), tt = t * C.speed;
+      const n = Math.round(W * 1.25), tt = t * C.speed, slide = cam * 0.06 / view.w * reach;
       for (let i = 0; i < n; i++) {
-        const u = i / n, f = u * reach;
+        const u = i / n, f = u * reach + slide;
         const x = (u * 1.3 - 0.15 + 0.2 / reach * Math.sin(f * 3.1 + C.seed + tt * 5) * noise(f * 1.3 + C.seed, tt + 2)) * W;
         const base = (C.y + (noise(f * 0.9 + C.seed, tt * 1.4) - 0.5) * 0.3 + (u - 0.5) * 0.1) * H;
         const rays = 0.5 + 0.5 * noise(f * 26 + C.seed * 3, t * 0.35) + 0.25 * noise(f * 70, t * 0.6);
@@ -677,19 +712,19 @@
   function draw(ctx, view, game, t) {
     if (!(view.w > 0 && view.h > 0)) return;
     if (!clouds) bakeAll();
-    const alt = Math.max(0, game.alt || 0);
+    const alt = Math.max(0, game.alt || 0), cam = game.cam || 0;
     updateBack(view, alt);
     updateTints(alt, palette);
     ctx.globalAlpha = 1;
     ctx.globalCompositeOperation = 'source-over';
     ctx.drawImage(back, 0, 0, view.w, view.h);
     drawMilky(ctx, view, alt);
-    drawStars(ctx, view, alt, t, palette.stars);
+    drawStars(ctx, view, alt, cam, t, palette.stars);
     drawMoon(ctx, view, alt);
-    drawAurora(ctx, view, alt, t);
-    drawBank(ctx, view, alt, t);
-    drawClouds(ctx, view, alt, t);
-    drawMeadow(ctx, view, alt, t);
+    drawAurora(ctx, view, alt, cam, t);
+    drawBank(ctx, view, alt, cam, t);
+    drawClouds(ctx, view, alt, cam, t);
+    drawMeadow(ctx, view, alt, cam, t);
   }
 
   U.sky = { draw, art: { clamp, lerp, smooth, hash, noise, fbm, canvas, pixels, glow, blit } };

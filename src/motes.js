@@ -1,12 +1,13 @@
-// Updraft: light motes. The sky is split into altitude slots with one mote each,
-// placed by a seeded hash, so nothing has to be stored except which were caught.
+// Updraft: light motes. The sky is an endless grid of altitude slots and sideways
+// columns with one mote in each cell, placed by a seeded hash, so nothing has to be
+// stored except which were caught.
 (function (U) {
   'use strict';
   const C = U.config;
 
   const PULL_TIME = 0.38;      // seconds from touching the catch radius to caught
-  const caught = new Set();    // slots already collected on this climb
-  const pulling = new Map();   // slot -> pull progress 0..1
+  const caught = new Set();    // cells already collected on this climb
+  const pulling = new Map();   // cell -> pull progress 0..1
   let started = false;
 
   // Repeatable pseudo-random 0..1 for a slot; `salt` gives independent values.
@@ -18,18 +19,31 @@
   }
 
   const lastSlot = Math.floor(C.topAlt / C.moteSpacing) - 1;
-  const altOf = (slot) => (slot + 1 + (hash(slot, 1) - 0.5) * 0.7) * C.moteSpacing;
-  const valueOf = (slot) => C.layers[U.layerIndexAt(altOf(slot))].moteValue;
+  // One number per cell. Columns run both ways from 0, where the lantern starts.
+  const SLOTS = lastSlot + 1, MIDDLE = 1e6;
+  const cellAt = (slot, col) => (col + MIDDLE) * SLOTS + slot;
+  const slotOf = (cell) => cell % SLOTS;
+  const colOf = (cell) => Math.floor(cell / SLOTS) - MIDDLE;
+  const rnd = (cell, salt) => hash(slotOf(cell), salt + colOf(cell) * 8);
+  const altOf = (cell) => (slotOf(cell) + 1 + (rnd(cell, 1) - 0.5) * 0.7) * C.moteSpacing;
+  const valueOf = (cell) => C.layers[U.layerIndexAt(altOf(cell))].moteValue;
+
+  // Calls fn for every cell that may hold a mote inside this part of the screen and sky.
+  function eachCell(view, game, lowAlt, highAlt, left, right, fn) {
+    const width = view.playW * C.moteColumn, toCol = (x) => Math.floor((x - view.cx + game.cam) / width + 0.5);
+    const s1 = Math.min(lastSlot, slotAt(highAlt)), c0 = toCol(left), c1 = toCol(right);
+    for (let s = Math.max(0, slotAt(lowAlt) - 1); s <= s1; s++) for (let c = c0; c <= c1; c++) fn(cellAt(s, c));
+  }
 
   // Where a mote is on screen, including its bob and any pull to the lantern.
   const pos = { x: 0, y: 0 };
-  function place(slot, view, game, t) {
-    const phase = hash(slot, 3) * 6.283;
-    const x = view.cx + (hash(slot, 2) * 2 - 1) * view.playW * C.moteSpread
+  function place(cell, view, game, t) {
+    const phase = rnd(cell, 3) * 6.283;
+    const x = view.cx - game.cam + (colOf(cell) + rnd(cell, 2) - 0.5) * view.playW * C.moteColumn
       + Math.sin(t * 0.7 + phase) * 5 * view.scale;
-    const y = view.lanternY - (altOf(slot) - game.alt) * C.pxPerMetre
+    const y = view.lanternY - (altOf(cell) - game.alt) * C.pxPerMetre
       + Math.sin(t * 1.1 + phase * 2) * 6 * view.scale;
-    const p = pulling.get(slot) || 0;
+    const p = pulling.get(cell) || 0;
     const k = p * p * (3 - 2 * p);
     pos.x = x + (game.x - x) * k;
     pos.y = y + (view.lanternY - y) * k;
@@ -50,28 +64,30 @@
     if (game.out) return;
     const reach = catchRadius(view);
     const reachAlt = reach / C.pxPerMetre + 0.5;
+    const left = game.x - reach - 10, right = game.x + reach + 10;   // 10: room for the bob
 
     if (!started) {
       // After a reload, motes level with the lantern may already have been caught.
       started = true;
       if (game.alt > 0) {
-        for (let s = Math.max(0, slotAt(game.alt) - 2); altOf(s) < game.alt + reachAlt; s++) caught.add(s);
+        eachCell(view, game, game.alt - reachAlt, game.alt + reachAlt, left, right, (c) => {
+          if (altOf(c) < game.alt + reachAlt) caught.add(c);
+        });
       }
     }
 
-    const to = Math.min(lastSlot, slotAt(game.alt + reachAlt));
-    for (let s = Math.max(0, slotAt(game.alt - reachAlt) - 1); s <= to; s++) {
-      if (caught.has(s) || pulling.has(s)) continue;
-      const p = place(s, view, game, t);
-      if (Math.hypot(p.x - game.x, p.y - view.lanternY) < reach) pulling.set(s, 0);
-    }
+    eachCell(view, game, game.alt - reachAlt, game.alt + reachAlt, left, right, (c) => {
+      if (caught.has(c) || pulling.has(c)) return;
+      const p = place(c, view, game, t);
+      if (Math.hypot(p.x - game.x, p.y - view.lanternY) < reach) pulling.set(c, 0);
+    });
 
-    pulling.forEach((progress, s) => {
+    pulling.forEach((progress, c) => {
       const next = progress + dt / PULL_TIME;
-      if (next < 1) { pulling.set(s, next); return; }
-      pulling.delete(s);
-      caught.add(s);
-      const value = valueOf(s);
+      if (next < 1) { pulling.set(c, next); return; }
+      pulling.delete(c);
+      caught.add(c);
+      const value = valueOf(c);
       game.light += value;
       game.motes++;
       U.particles.burst(game.x, view.lanternY, value);
@@ -79,15 +95,15 @@
   }
 
   function draw(ctx, view, game, t) {
-    const from = Math.max(0, slotAt(game.alt - (view.h - view.lanternY + 60) / C.pxPerMetre) - 1);
-    const to = Math.min(lastSlot, slotAt(game.alt + (view.lanternY + 60) / C.pxPerMetre) + 1);
-    for (let s = from; s <= to; s++) {
-      if (caught.has(s)) continue;
-      const p = place(s, view, game, t);
-      const shrink = 1 - 0.45 * (pulling.get(s) || 0);
-      const r = (6.5 + Math.min(3, valueOf(s) * 0.25)) * view.scale * shrink;
-      U.lantern.drawMote(ctx, p.x, p.y, r, t, s);
-    }
+    const low = game.alt - (view.h - view.lanternY + 60) / C.pxPerMetre, high = game.alt + (view.lanternY + 60) / C.pxPerMetre;
+    eachCell(view, game, low, high, -60, view.w + 60, (c) => {
+      if (caught.has(c)) return;
+      const p = place(c, view, game, t);
+      if (p.x < -60 || p.x > view.w + 60) return;
+      const shrink = 1 - 0.45 * (pulling.get(c) || 0);
+      const r = (6.5 + Math.min(3, valueOf(c) * 0.25)) * view.scale * shrink;
+      U.lantern.drawMote(ctx, p.x, p.y, r, t, slotOf(c) + colOf(c) * 31);
+    });
   }
 
   U.motes = { update, draw, reset };

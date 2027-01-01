@@ -117,6 +117,7 @@
 
   let rain = 0, rainRun = 0;                       // strength, seconds of falling
   let press = 0, gather = 0, blow = 0, blowRun = 0;  // shelf, warning lines, racing lines
+  let blowSide = -1, lastCam = null;               // the way the lines blow; camera last frame
   let head = 0, lit = 0, leader = 0, boltX = 0, boltSide = 1, boltSeed = null;
   let struck = null, age = 9;                      // seed of the last strike, seconds since
   let charging = false, lastX = null, driftX = 0;  // bolt warning last frame; lantern's sideways px/s
@@ -125,12 +126,13 @@
 
   // ---------- rain ----------
 
-  function drawRain(ctx, view, img, count, speed, size, alpha, salt) {
+  function drawRain(ctx, view, cam, img, count, speed, size, alpha, salt) {
     const s = view.scale, slide = view.h * SLANT;
     for (let i = 0; i < count; i++) {
       const z = 0.6 + hash(i, salt) * 0.6, h = img.height * size * z * s, w = img.width * size * z * s;
       const span = view.h + h, run = hash(i, salt + 1) * span + rainRun * speed * (0.6 + z * 0.5) * s;
-      const y = run % span - h, x = hash(i, salt + 2 + Math.floor(run / span) * 7) * (view.w + slide + w) - y * SLANT;
+      const y = run % span - h, wide = view.w + slide + w;
+      const x = wrap(hash(i, salt + 2 + Math.floor(run / span) * 7) * wide - cam * z, wide) - y * SLANT;
       ctx.globalAlpha = alpha * (0.35 + z * 0.55);
       ctx.drawImage(img, x - w, y, w, h);
     }
@@ -138,15 +140,23 @@
 
   // ---------- gusts ----------
 
-  function drawShelf(ctx, view, t) {
+  function drawShelf(ctx, view, cam, t) {
     const s = view.scale;
     for (let j = 0; j < 2; j++) {
       const w = Math.round(SW * (j ? 1.15 : 1.6) * s), h = Math.min(view.h * 0.5, SH * 1.35 * s) * (j ? 1 : 1.25);
       const y = -h * (1 - press * (j ? 0.92 : 1)) - h * 0.06;
       ctx.globalAlpha = clamp(press * 2.5) * (j ? 1 : 0.7);
-      const x0 = -Math.round(wrap(t * (j ? 46 : -24) * s + j * 90, w) * 2) / 2;   // whole pixels, so tiles meet cleanly
+      const x0 = -Math.round(wrap(t * (j ? 46 : -24) * s + j * 90 + cam * (j ? 0.5 : 0.35), w) * 2) / 2;   // whole pixels, so tiles meet cleanly
       for (let x = x0; x < view.w; x += w) ctx.drawImage(shelf, x, y, w, h);
     }
+  }
+
+  // The lines are painted blowing left; a gust to the right is drawn mirrored.
+  function facing(ctx, view, paint) {
+    ctx.save();
+    if (blowSide > 0) { ctx.translate(view.w, 0); ctx.scale(-1, 1); }
+    paint();
+    ctx.restore();
   }
 
   // Warning: lines feel their way down out of the shelf and curl at the end.
@@ -169,9 +179,10 @@
       const z = (0.55 + hash(i, 71) * 0.6) * (front ? 1.5 : 1) * s, h = WH * z * 1.15, span = view.h + h;
       const run = (hash(i, 72) + blowRun * (1.25 + hash(i, 73) * 0.7) * (front ? 1.3 : 1)) * span, lap = Math.floor(run / span);
       if (!lap) continue;                          // everything enters from the top
-      const x = hash(i, 74 + lap) * (view.w + WW * z) - WW * z;
+      const y = run % span - h, wide = view.w + WW * z;
+      const x = wrap(hash(i, 74 + lap) * wide - y * 0.55, wide) - WW * z;    // sweeps across as it comes down
       ctx.globalAlpha = blow * (front ? 0.35 : 0.6 + hash(i, 75) * 0.4);
-      ctx.drawImage(winds[i % 3], x, run % span - h, WW * z, h);
+      ctx.drawImage(winds[i % 3], x, y, WW * z, h);
     }
   }
 
@@ -273,6 +284,7 @@
     rain = ease(rain, W.rain, 4, dt);
     rainRun = rain > 0.01 ? rainRun + dt : 0;
 
+    if (gust) blowSide = W.side < 0 ? -1 : 1;
     press = ease(press, gust ? (warn ? 0.2 + 0.72 * smooth(0, 1, W.k) : 1 - smooth(0.35, 1, W.k)) : 0, gust ? 9 : 3, dt);
     gather = gust && warn ? ease(gather, W.k, 12, dt) : ease(gather, 0, 9, dt);
     const hit = gust && !warn;
@@ -283,6 +295,8 @@
       if (lastX !== null) driftX = ease(driftX, (game.x - lastX) / dt, 10, dt);
       lastX = game.x;
     }
+    if (lastCam !== null) boltX -= game.cam - lastCam;   // a bolt stays where it struck
+    lastCam = game.cam;
     if (strike && W.seed !== boltSeed) {
       boltSeed = W.seed; boltSide = W.side < 0 ? -1 : 1;
       bolt = makeBolt(W.seed);
@@ -316,17 +330,17 @@
 
   function drawBack(ctx, view, game, t, dt) {
     update(view, game, dt);
-    if (rain > 0.01) drawRain(ctx, view, farDrop, Math.round(rain * Math.min(260, 90 + view.w * view.h / 4200)), 1050, 0.8, 0.6 * Math.min(1, rain * 2), 11);
-    if (press > 0.01) drawShelf(ctx, view, t);
-    if (gather > 0.01) drawGather(ctx, view, t);
-    if (blow > 0.01) drawBlow(ctx, view, false);
+    if (rain > 0.01) drawRain(ctx, view, game.cam, farDrop, Math.round(rain * Math.min(260, 90 + view.w * view.h / 4200)), 1050, 0.8, 0.6 * Math.min(1, rain * 2), 11);
+    if (press > 0.01) drawShelf(ctx, view, game.cam, t);
+    if (gather > 0.01) facing(ctx, view, () => drawGather(ctx, view, t));
+    if (blow > 0.01) facing(ctx, view, () => drawBlow(ctx, view, false));
     if (head > 0.01 || lit > 0.01 || age < 1.2) drawBolt(ctx, view);
     ctx.globalAlpha = 1;
   }
 
   function drawFront(ctx, view, game) {
-    if (rain > 0.01) drawRain(ctx, view, nearDrop, Math.round(rain * Math.min(22, 8 + view.w / 80)), 1700, 1, 0.3 * Math.min(1, rain * 2), 31);
-    if (blow > 0.01) drawBlow(ctx, view, true);
+    if (rain > 0.01) drawRain(ctx, view, game.cam, nearDrop, Math.round(rain * Math.min(22, 8 + view.w / 80)), 1700, 1, 0.3 * Math.min(1, rain * 2), 31);
+    if (blow > 0.01) facing(ctx, view, () => drawBlow(ctx, view, true));
     if (veil > 0.005) {
       const r = 2 * Math.hypot(Math.max(game.x, view.w - game.x), Math.max(view.lanternY, view.h - view.lanternY));
       const s = view.scale, n = Math.round(8 + view.w / 180);

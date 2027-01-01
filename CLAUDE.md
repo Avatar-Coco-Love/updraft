@@ -21,16 +21,18 @@ Solo entry by Cody for Asmongold's AI Game Jam (Jan 2027), with Claude as the bu
 - HUD is DOM, not canvas.
 
 ## Current status
-Session 2: storms, and a reason to let go.
+Session 3: calm lantern, endless sky (from Cody's playtest).
 
-**Works:** sky and art for all six layers, hold/drift/auto-rise, automatic sway, motes, Flame upgrade, HUD, saving, `?trailer=1`. New: the flame as fuel (burns while held, recovers while drifting), gusts, rain, lightning, the flame going out and sinking to the layer's start, and tips that teach each danger.
+**Works:** sky and art for all six layers, hold/drift/auto-rise, motes, Flame upgrade, flame as fuel, gusts, rain, lightning, sinking, tips, HUD, saving, `?trailer=1`. New: a very slight sway, a slow breeze, gusts that shove sideways, a camera that follows, and scenery and motes that never end sideways.
 
-**Where it lives:** rules in `src/storm.js`, weather art in `src/weather.js`, all numbers in `src/config.js` (per-layer `weather`).
+**Where it lives:** all sideways feel is in `sway` and `wind` in `src/config.js`; the motion is `moveSideways` in `src/state.js`. Storm rules are in `src/storm.js`, weather art in `src/weather.js`.
+
+**Adding scenery:** anything in the world must move with `game.cam` (times a parallax) and repeat forever. Only the moon, milky way and afterglow stay fixed.
 
 **Dev helper:** `?start=5000` begins at that altitude without reading or writing the save.
 
 **Not built yet:** Paper upgrade (storm resistance); flock lanterns; the ending (the lantern just stops at 10,000 m) and a way to restart.
 
-**Needs checking:** frame rate and gestures on real phones. If it's slow, first drop a row from `ROWS` in `src/sky.js`, then lower the streak count in `drawBlow` in `src/weather.js`. Simulated play time is about 35 to 37 minutes when reacting to most warnings, 52 on average when careless (worst 95), and 73 if the player never holds. Retune when Paper exists.
+**Needs checking:** Cody's feel for the sway and gusts; frame rate and gestures on real phones. If it's slow, first drop a row from `ROWS` in `src/sky.js`, then lower the streak count in `drawBlow` in `src/weather.js`. Simulated play time is about 36 minutes when reacting to most warnings, about 40 when careless, and 78 if the player never holds. `moteColumn` sets how many motes are caught, and so the pace. Retune when Paper exists.
 
 **Decided:** no offline progress for the jam.

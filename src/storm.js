@@ -66,8 +66,7 @@
       clock = 0;
       W.kind = Math.random() < w.bolts ? 'bolt' : 'gust';
       W.stage = 'warn';
-      // A bolt comes down on the side the lantern will have swayed away from.
-      W.side = Math.sin(game.sway + 2 * Math.PI * C.boltWarn / C.swayPeriod) > 0 ? -1 : 1;
+      W.side = Math.random() < 0.5 ? -1 : 1;
       W.seed++;
       schedule(w);
     }
@@ -122,6 +121,11 @@
   const push = (game) => event
     ? event.push * game.weather.wind * (C.driftPush + (1 - C.driftPush) * (game.holding ? game.boost : 0)) : 0;
 
+  // Sideways push in m/s, right positive. It carries every lantern, held or drifting:
+  // it is the sign of danger, and costs nothing by itself.
+  const sidePush = (game) => event && game.weather.kind === 'gust'
+    ? event.push * game.weather.wind * game.weather.side : 0;
+
   // How much of a hold turns into lift: all of it until the flame runs low.
   const lift = (game) => game.boost * clamp(game.fuel / C.fuelLow);
 
@@ -129,5 +133,5 @@
   const restingAlt = (game) => (fall ? fall.to : game.alt);
   const restingFuel = (game) => (fall ? 1 : game.fuel);
 
-  U.storm = { create, step, push, lift, restingAlt, restingFuel };
+  U.storm = { create, step, push, sidePush, lift, restingAlt, restingFuel };
 })(window.Updraft = window.Updraft || {});
