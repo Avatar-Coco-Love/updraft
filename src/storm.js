@@ -1,0 +1,133 @@
+// Updraft: the rules of fuel, gusts, rain and lightning, and the flame going out.
+// No drawing here; weather.js and lantern.js show what this file decides.
+(function (U) {
+  'use strict';
+  const C = U.config;
+  const clamp = U.sky.art.clamp, smooth = U.sky.art.smooth;
+
+  let wait = null;      // seconds until the next event; null = not scheduled yet
+  let event = null;     // the layer weather the current event started with
+  let clock = 0;        // seconds into the current stage
+  let fall = null;      // { from, to, seconds } while sinking
+  let rainClock = Math.random() * 100;
+
+  const create = () => ({ rain: 0, wind: 0, kind: '', stage: '', k: 0, side: 1, seed: 0 });
+  const layerOf = (game) => C.layers[U.layerIndexAt(game.alt)];
+  const schedule = (w) => { wait = w.every * (0.7 + Math.random() * 0.6); };
+
+  // Only a held flame is exposed: letting go always makes a hit small.
+  const exposure = (game) => C.driftCost + (1 - C.driftCost) * (game.holding ? game.boost : 0);
+
+  function endEvent(W) {
+    W.kind = W.stage = '';
+    W.k = 0;
+    event = null;
+  }
+
+  function hurt(game, amount) {
+    if (event.deadly) {
+      game.fuel = Math.max(0, game.fuel - amount);
+      if (game.fuel === 0) goOut(game);
+    } else {
+      game.fuel = Math.max(Math.min(game.fuel, C.fuelEmbers), game.fuel - amount);
+    }
+  }
+
+  function goOut(game) {
+    const to = layerOf(game).start, depth = game.alt - to;
+    fall = { from: game.alt, to, seconds: Math.min(C.sinkTime[1], Math.max(C.sinkTime[0], depth / 300)) };
+    game.out = true;
+    game.sink = 0;
+    endEvent(game.weather);
+  }
+
+  // Sinks to the start of the layer, then the flame catches again.
+  function sink(game, dt) {
+    game.sink = Math.min(1, game.sink + dt / fall.seconds);
+    game.alt = fall.from + (fall.to - fall.from) * smooth(0, 1, game.sink);
+    if (game.sink < 1) return;
+    game.alt = fall.to;
+    game.out = false;
+    game.sink = 0;
+    game.fuel = 1;
+    fall = null;
+    wait = C.calmAfterRelight;
+    U.motes.reset();       // the way back up is lit again
+  }
+
+  function stepEvent(game, w, dt) {
+    const W = game.weather;
+    if (!W.kind) {
+      if (!w || game.alt >= C.topAlt) { wait = null; return; }
+      if (wait === null) schedule(w);
+      wait -= dt;
+      if (wait > 0) return;
+      event = w;
+      clock = 0;
+      W.kind = Math.random() < w.bolts ? 'bolt' : 'gust';
+      W.stage = 'warn';
+      // A bolt comes down on the side the lantern will have swayed away from.
+      W.side = Math.sin(game.sway + 2 * Math.PI * C.boltWarn / C.swayPeriod) > 0 ? -1 : 1;
+      W.seed++;
+      schedule(w);
+    }
+
+    const bolt = W.kind === 'bolt', warning = W.stage === 'warn';
+    const length = warning ? (bolt ? C.boltWarn : C.gustWarn) : (bolt ? C.boltHit : C.gustHit);
+    clock += dt;
+    W.k = clamp(clock / length);
+
+    if (warning) {
+      if (W.k < 1) return;
+      clock = 0;
+      W.stage = 'hit';
+      W.k = 0;
+      if (bolt) hurt(game, event.bolt * exposure(game));
+      return;
+    }
+    if (!bolt) hurt(game, event.gust * exposure(game) * dt / length);
+    if (W.kind && W.k >= 1) endEvent(W);
+  }
+
+  function windNow(W) {
+    if (W.kind !== 'gust') return 0;
+    if (W.stage === 'warn') return 0.15 * smooth(0.3, 1, W.k);
+    return Math.max(0.15 * (1 - W.k), smooth(0, 0.15, W.k) * smooth(1, 0.6, W.k));
+  }
+
+  function step(game, dt) {
+    const W = game.weather, w = layerOf(game).weather;
+
+    // Showers come and go over about a minute, and swell in over a few seconds.
+    rainClock += dt;
+    const shower = smooth(-0.35, 0.45, Math.sin(rainClock * 0.11) + 0.35 * Math.sin(rainClock * 0.29));
+    W.rain += ((w ? w.rain * shower : 0) - W.rain) * (1 - Math.exp(-dt / 2.5));
+    if (W.rain < 0.002) W.rain = 0;
+
+    if (game.out) {
+      sink(game, dt);
+    } else {
+      if (game.holding) {
+        const burn = C.fuelBurn * (1 + C.rainBurn * W.rain);
+        game.fuel = Math.max(Math.min(game.fuel, C.fuelEmbers), game.fuel - burn * dt);
+      } else {
+        game.fuel = Math.min(1, game.fuel + C.fuelRest * (1 - C.rainRest * W.rain) * dt);
+      }
+      stepEvent(game, w, dt);
+    }
+    W.wind += (windNow(W) - W.wind) * (1 - Math.exp(-dt / 0.08));
+  }
+
+  // Downward push in m/s. Drifting lanterns ride most of it out.
+  const push = (game) => event
+    ? event.push * game.weather.wind * (C.driftPush + (1 - C.driftPush) * (game.holding ? game.boost : 0)) : 0;
+
+  // How much of a hold turns into lift: all of it until the flame runs low.
+  const lift = (game) => game.boost * clamp(game.fuel / C.fuelLow);
+
+  // Where a save should resume: a sinking lantern has already lost its height.
+  const restingAlt = (game) => (fall ? fall.to : game.alt);
+  const restingFuel = (game) => (fall ? 1 : game.fuel);
+
+  U.storm = { create, step, push, lift, restingAlt, restingFuel };
+})(window.Updraft = window.Updraft || {});

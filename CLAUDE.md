@@ -20,14 +20,16 @@ Solo entry by Cody for Asmongold's AI Game Jam (Jan 2027), with Claude as the bu
 - HUD is DOM, not canvas.
 
 ## Current status
-First playable prototype (session 1).
+Session 2: storms, and a reason to let go.
 
-**Works:** sky and art for all six layers, hold/drift/auto-rise, automatic sway, motes, Flame upgrade, HUD, saving, `?trailer=1`.
+**Works:** sky and art for all six layers, hold/drift/auto-rise, automatic sway, motes, Flame upgrade, HUD, saving, `?trailer=1`. New: the flame as fuel (burns while held, recovers while drifting), gusts, rain, lightning, the flame going out and sinking to the layer's start, and tips that teach each danger.
+
+**Where it lives:** rules in `src/storm.js`, weather art in `src/weather.js`, all numbers in `src/config.js` (per-layer `weather`).
 
 **Dev helper:** `?start=5000` begins at that altitude without reading or writing the save.
 
-**Not built yet:** gusts, rain, lightning, flame going out and sinking; Paper upgrade; flock lanterns; the ending (the lantern just stops at 10,000 m) and a way to restart.
+**Not built yet:** Paper upgrade (storm resistance); flock lanterns; the ending (the lantern just stops at 10,000 m) and a way to restart.
 
-**Needs checking:** frame rate and gestures on real phones. If it's slow, first drop a row from `ROWS` in `src/sky.js`. Simulated play time is about 32 minutes, or 26 if the player never lets go; revisit once storms exist.
+**Needs checking:** frame rate and gestures on real phones. If it's slow, first drop a row from `ROWS` in `src/sky.js`, then lower the streak count in `drawBlow` in `src/weather.js`. Simulated play time is about 35 to 37 minutes when reacting to most warnings, 52 on average when careless (worst 95), and 73 if the player never holds. Retune when Paper exists.
 
-**Open questions for Cody:** should light build up while the game is closed? Should letting go have a benefit before the storm layers?
+**Decided:** no offline progress for the jam.

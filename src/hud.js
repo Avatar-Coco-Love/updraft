@@ -7,7 +7,15 @@
     '<path class="outer" d="M12 1c1 6 9 10 9 19a9 9 0 0 1-18 0c0-5 3-7 4-11 2 1 3 3 3 5 2-3 3-8 2-13z"/>' +
     '<path class="inner" d="M12 16c1 3 4 4 4 8a4 4 0 0 1-8 0c0-3 3-5 4-8z"/></svg>';
 
-  let root, button, els, hintDone = false;
+  // Each tip shows the first couple of times it applies, then trusts the player.
+  const TIPS = {
+    out:  { text: 'The flame is out. Sinking\u2026', left: Infinity },
+    gust: { text: 'Wind is coming. Let go and ride it out', left: 2 },
+    bolt: { text: 'Lightning is building. Let go!', left: 2 },
+    rest: { text: 'Let go to rest the flame', left: 2 },
+    hold: { text: 'Hold to rise', left: 1 },
+  };
+  let root, button, bar, els, tip = '';
   const shown = {};
 
   function write(key, value, apply) {
@@ -26,7 +34,8 @@
           '<div class="layer" data-k="layer" aria-live="polite"></div></div>' +
         '<div class="stat right"><div class="big"><i class="mote"></i><span class="sr">Light </span><span data-k="light"></span></div></div>' +
       '</div>' +
-      '<div class="hint" data-k="hint">Hold to rise</div>' +
+      '<div class="hint" data-k="hint" aria-live="polite"></div>' +
+      '<div class="fuel" aria-hidden="true"><i data-k="fuel"></i></div>' +
       '<button type="button" class="flame">' + FLAME_ICON +
         '<span class="what"><b data-k="level"></b><span data-k="effect"></span></span>' +
         '<span class="cost"><i class="mote"></i><span data-k="cost"></span></span>' +
@@ -34,8 +43,8 @@
     els = {};
     root.querySelectorAll('[data-k]').forEach((el) => { els[el.dataset.k] = el; });
     button = root.querySelector('button');
-    hintDone = game.alt > 40;
-    els.hint.classList.toggle('on', !hintDone);
+    bar = root.querySelector('.fuel');
+    if (game.alt > 40) TIPS.hold.left = 0;
     bindButton(onBuy);
     update(game);
   }
@@ -87,10 +96,30 @@
       button.setAttribute('aria-disabled', String(!ready));
     });
 
-    if (!hintDone && game.holding) {
-      hintDone = true;
-      els.hint.classList.remove('on');
-    }
+    write('fuel', Math.round(game.fuel * 200), (v) => { els.fuel.style.transform = 'scaleX(' + v / 200 + ')'; });
+    write('low', game.out || game.fuel < U.config.fuelLow, (low) => bar.classList.toggle('low', low));
+    updateTip(game);
+  }
+
+  // Which tip fits this moment, most urgent first.
+  function wantedTip(game) {
+    const W = game.weather;
+    if (game.out) return 'out';
+    if (W.stage === 'warn') return W.kind;
+    if (game.holding && game.fuel < U.config.fuelLow) return 'rest';
+    if (!game.holding && game.alt < 40) return 'hold';
+    return '';
+  }
+
+  function updateTip(game) {
+    const want = wantedTip(game);
+    if (want === tip) return;
+    if (tip) TIPS[tip].left--;
+    if (want === 'out') TIPS.gust.left = TIPS.bolt.left = TIPS.rest.left = 1;   // a reminder
+    tip = want;
+    const on = !!tip && TIPS[tip].left > 0;
+    if (on) text('hint', TIPS[tip].text);   // otherwise keep the words while they fade
+    els.hint.classList.toggle('on', on);
   }
 
   function bought() {
@@ -99,8 +128,8 @@
     button.classList.add('bought');
   }
 
-  // Height in CSS px that the bottom button takes up, for placing the lantern.
-  const clearance = (h) => (button ? h - button.offsetTop : 0);
+  // Height in CSS px that the fuel bar and button take up, for placing the lantern.
+  const clearance = (h) => (bar ? h - bar.offsetTop : 0);
 
   U.hud = { init, update, bought: () => { if (button) bought(); }, clearance };
 })(window.Updraft = window.Updraft || {});

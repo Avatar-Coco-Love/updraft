@@ -31,7 +31,7 @@
     return taper * Math.pow(1 - Math.pow(1 - Math.min(1, v / 0.27), 2.5), 0.45);
   }
 
-  let body = null, bodyKey = 0;
+  let body = null, dark = null, bodyKey = 0;
   function bakeBody(res) {
     body = A.pixels(BOX.w * res, BOX.h * res, (px, py, out) => {
       const x = BOX.x + (px + 0.5) / res, y = BOX.y + (py + 0.5) / res;
@@ -65,6 +65,16 @@
       out[3] = A.clamp(edge + 0.5) * 0.97;
     });
   }
+  // The same paper as a flat cool shade, laid over it as the flame dims.
+  function bakeDark() {
+    dark = A.canvas(body.width, body.height);
+    const g = dark.getContext('2d');
+    g.drawImage(body, 0, 0);
+    g.globalCompositeOperation = 'source-atop';
+    g.globalAlpha = 0.86;
+    g.fillStyle = '#2c2238';
+    g.fillRect(0, 0, dark.width, dark.height);
+  }
   const hash2 = (n) => A.hash(n + 50, 3);
 
   // One teardrop of fire, base at (0, 0), leaning by sway.
@@ -76,12 +86,24 @@
     ctx.fill();
   }
 
+  // How brightly the flame burns, eased so a strike or a relight does not jump.
+  let burning = 1, lastT = 0;
+  function easeBurning(game, t) {
+    const want = game.out ? 0 : 0.28 + 0.72 * Math.pow(game.fuel, 0.8);
+    burning += (want - burning) * (1 - Math.exp(-Math.min(0.1, Math.max(0, t - lastT)) / 0.18));
+    lastT = t;
+    return burning;
+  }
+
   function draw(ctx, view, game, t) {
-    const s = view.scale, boost = A.clamp(game.boost || 0), level = Math.min(1, (game.flame || 0) / 25);
+    const lit = easeBurning(game, t);
+    const s = view.scale, boost = A.clamp(game.boost || 0) * lit, level = Math.min(1, (game.flame || 0) / 25);
     const flicker = 0.86 + 0.1 * (A.noise(t * 7, 1) * 2 - 1) + 0.06 * Math.sin(t * 23) * A.noise(t * 3, 5);
-    const power = flicker * (1 + boost * 0.35 + level * 0.15);
+    // A weak flame gutters: deeper, quicker dips as it runs low.
+    const gutter = 1 - (1 - lit) * 0.45 * A.noise(t * 11, 31);
+    const power = flicker * (1 + boost * 0.35 + level * 0.15) * lit * gutter;
     const res = Math.min(6, Math.ceil(s * Math.min(3, window.devicePixelRatio || 1) * 1.25));
-    if (!body || bodyKey !== res) { bakeBody(res); bodyKey = res; }
+    if (!body || bodyKey !== res) { bakeBody(res); bakeDark(); bodyKey = res; }
 
     ctx.save();
     ctx.translate(game.x, view.lanternY + Math.sin(t * 1.1) * 2 * s);
@@ -103,6 +125,10 @@
     // The baked paper, then again as added light when the flame flares.
     ctx.globalAlpha = 1;
     ctx.drawImage(body, BOX.x, BOX.y, BOX.w, BOX.h);
+    if (lit < 0.98) {                                            // unlit paper, cool and dark
+      ctx.globalAlpha = (1 - lit) * 0.8;
+      ctx.drawImage(dark, BOX.x, BOX.y, BOX.w, BOX.h);
+    }
     ctx.globalCompositeOperation = 'lighter';
     ctx.globalAlpha = A.clamp((power - 0.72) * 0.42);
     ctx.drawImage(body, BOX.x, BOX.y, BOX.w, BOX.h);
@@ -125,20 +151,22 @@
     ctx.fill();
 
     // Flame: three nested tongues.
-    const h = (19 + boost * 9 + level * 3) * (0.88 + 0.24 * A.noise(t * 9, 11)), sway = (A.noise(t * 5, 20) - 0.5) * 5 - (game.tilt || 0) * 10;
+    if (lit < 0.04) { ctx.restore(); return; }
+    const size = 0.35 + 0.65 * lit;
+    const h = (19 + boost * 9 + level * 3) * size * (0.88 + 0.24 * A.noise(t * 9, 11)), sway = (A.noise(t * 5, 20) - 0.5) * 5 - (game.tilt || 0) * 10;
     ctx.translate(0, 42.6);
     ctx.globalCompositeOperation = 'lighter';
-    ctx.globalAlpha = 0.75;
+    ctx.globalAlpha = 0.75 * lit;
     A.blit(ctx, inner, 0, -h * 0.4, 46 + boost * 14, 50 + boost * 18);
     ctx.globalCompositeOperation = 'source-over';
-    ctx.globalAlpha = 0.9;
+    ctx.globalAlpha = Math.min(0.9, lit * 4);
     ctx.fillStyle = '#ff8a2b';
-    tongue(ctx, 6.4, h, sway);
+    tongue(ctx, 6.4 * size, h, sway);
     ctx.fillStyle = '#ffcf5e';
-    ctx.globalAlpha = 0.95;
-    tongue(ctx, 4.6, h * 0.74, sway * 0.6);
+    ctx.globalAlpha = Math.min(0.95, lit * 4);
+    tongue(ctx, 4.6 * size, h * 0.74, sway * 0.6);
     ctx.fillStyle = '#fffbe6';
-    tongue(ctx, 2.8, h * 0.46, sway * 0.3);
+    tongue(ctx, 2.8 * size, h * 0.46, sway * 0.3);
     ctx.restore();
   }
 

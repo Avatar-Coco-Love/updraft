@@ -5,7 +5,7 @@
   const C = U.config;
 
   const PULL_TIME = 0.38;      // seconds from touching the catch radius to caught
-  const caught = new Set();    // slots already collected this session
+  const caught = new Set();    // slots already collected on this climb
   const pulling = new Map();   // slot -> pull progress 0..1
   let started = false;
 
@@ -40,7 +40,14 @@
   // The radius follows the column's width, so every screen is equally fair.
   const catchRadius = (view) => C.moteCatchRadius * view.playW / 390;
 
+  // After sinking, the motes above shine again.
+  function reset() {
+    caught.clear();
+    pulling.clear();
+  }
+
   function update(dt, view, game, t) {
+    if (game.out) return;
     const reach = catchRadius(view);
     const reachAlt = reach / C.pxPerMetre + 0.5;
 
@@ -83,5 +90,5 @@
     }
   }
 
-  U.motes = { update, draw };
+  U.motes = { update, draw, reset };
 })(window.Updraft = window.Updraft || {});

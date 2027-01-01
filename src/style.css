@@ -69,16 +69,40 @@ body {
   position: absolute;
   left: 0;
   right: 0;
-  bottom: calc(env(safe-area-inset-bottom) + 108px);
+  bottom: calc(env(safe-area-inset-bottom) + 112px);
+  padding: 0 20px;
   text-align: center;
   font-size: 21px;
   font-style: italic;
   letter-spacing: .03em;
+  text-shadow: 0 0 3px rgba(20, 12, 40, .95), 0 0 8px rgba(20, 12, 40, .8), 0 1px 18px rgba(20, 12, 40, .8);
   opacity: 0;
-  transition: opacity .9s;
+  transition: opacity .7s;
 }
-.hint.on { opacity: 1; animation: breathe 2.8s ease-in-out infinite; }
-@keyframes breathe { 50% { opacity: .72; } }
+.hint.on { opacity: 1; transition-duration: .2s; animation: breathe 2.8s ease-in-out infinite; }
+@keyframes breathe { 50% { opacity: .88; } }
+
+/* How strongly the flame is burning. */
+.fuel {
+  position: absolute;
+  left: 50%;
+  bottom: calc(env(safe-area-inset-bottom) + 95px);
+  width: min(270px, calc(100% - 90px));
+  height: 7px;
+  transform: translateX(-50%);
+  border-radius: 4px;
+  overflow: hidden;
+  background: rgba(27, 18, 48, .62);
+  box-shadow: 0 0 0 1.5px rgba(255, 240, 215, .3);
+}
+.fuel i {
+  display: block;
+  height: 100%;
+  border-radius: 4px;
+  background: #ffc568;
+  transform-origin: left;
+}
+.fuel.low i { background: #ff6a3c; }
 
 .flame {
   position: absolute;
@@ -141,6 +165,7 @@ body {
   .stats { padding-top: calc(env(safe-area-inset-top) + 10px); }
   .big { font-size: 26px; }
   .flame { min-height: 56px; bottom: calc(env(safe-area-inset-bottom) + 10px); padding-block: 5px; }
+  .fuel { bottom: calc(env(safe-area-inset-bottom) + 74px); }
   .hint { top: calc(env(safe-area-inset-top) + 16px); bottom: auto; }
 }
 @media (prefers-reduced-motion: reduce) {

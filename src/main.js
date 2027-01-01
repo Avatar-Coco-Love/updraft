@@ -59,10 +59,12 @@
     U.motes.update(dt, view, game, t);
 
     U.sky.draw(ctx, view, game, t, dt);
+    U.weather.drawBack(ctx, view, game, t, dt);
     U.motes.draw(ctx, view, game, t);
     U.particles.update(dt, view, game, t);
     U.particles.draw(ctx, view, game, t);
     U.lantern.draw(ctx, view, game, t);
+    U.weather.drawFront(ctx, view, game, t, dt);
     U.hud.update(game);
 
     sinceSave += dt;

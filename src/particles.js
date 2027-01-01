@@ -55,15 +55,16 @@
     dt = Math.min(dt, 0.1);
     lanternX = game.x; lanternY = view.lanternY; scale = view.scale;
     const s = scale, boost = game.boost || 0;
-    const fall = (game.speed || 0) * U.config.pxPerMetre;     // how fast the world slides down
+    // How fast the world slides down, or up when sinking.
+    const fall = Math.max(-500, (game.speed || 0) * U.config.pxPerMetre);
 
-    emberDebt += dt * (5 + boost * 20);
+    emberDebt += game.out ? 0 : dt * (5 + boost * 20) * (0.3 + 0.7 * game.fuel);
     while (emberDebt > 1) {
       emberDebt--;
       spawn(EMBER, lanternX + rnd(-7, 7) * s - Math.sin(game.tilt || 0) * 46 * s, lanternY + rnd(42, 50) * s,
         rnd(-13, 13) * s, (rnd(14, 46) + boost * 50) * s + Math.min(fall, 400) * 0.35, rnd(0.8, 2.1), rnd(3.5, 8) * s);
     }
-    streakDebt += dt * boost * (9 + view.w / 110);
+    streakDebt += dt * U.storm.lift(game) * (9 + view.w / 110);
     while (streakDebt > 1) {
       streakDebt--;
       // Gather around the lantern but leave the middle clear.
