@@ -7,6 +7,10 @@
     '<path class="outer" d="M12 1c1 6 9 10 9 19a9 9 0 0 1-18 0c0-5 3-7 4-11 2 1 3 3 3 5 2-3 3-8 2-13z"/>' +
     '<path class="inner" d="M12 16c1 3 4 4 4 8a4 4 0 0 1-8 0c0-3 3-5 4-8z"/></svg>';
 
+  const FINS_ICON =
+    '<svg class="fins-icon" viewBox="0 0 32 28" aria-hidden="true">' +
+    '<path class="outer" d="M14 3C7 5 2 13 1 24c4-4 8-5 13-5zM18 3c7 2 12 10 13 21-4-4-8-5-13-5z"/></svg>';
+
   // Each tip shows the first couple of times it applies, then trusts the player. Storm tips
   // instead stay until the player has let go for a few, and once more after the flame goes out.
   const TIPS = {
@@ -21,11 +25,17 @@
     flies: { text: 'Fireflies! Float through them', left: 2 },
     magnet: { text: 'Fireflies draw light to you', left: 1 },
     hold: { text: 'Hold to rise', left: 1 },
+    ring: { text: 'An updraft ring! Rise through it', left: 2 },
+    tailwind: { text: 'Tailwind! It burns no flame', left: 1 },
+    birds: { text: 'Birds! Let go and let them pass', left: 3 },
+    fins: { text: 'Paper Fins let you steer', left: 2 },
+    steer: { text: 'Hold and slide to steer', left: 3 },
   };
-  const FIRST_TIPS = {};                // how often each meadow tip shows on a new climb
-  for (const key of ['hold', 'lost', 'joined', 'flies', 'magnet']) FIRST_TIPS[key] = TIPS[key].left;
+  const FIRST_TIPS = {};                // how often each of these tips shows on a new climb
+  for (const key of ['hold', 'lost', 'joined', 'flies', 'magnet', 'ring', 'tailwind', 'birds', 'fins', 'steer']) FIRST_TIPS[key] = TIPS[key].left;
   let remind = false, danger = false;   // show the next storm tip anyway; one is showing now
-  let root, button, bar, end, again, els, tip = '', layer = -1;
+  let lastTime = 0, steered = 0;                      // seconds of steering so far
+  let root, button, finsButton, row, bar, end, again, els, tip = '', layer = -1;
   const shown = {};
 
   function write(key, value, apply) {
@@ -35,8 +45,8 @@
   }
   const text = (key, value) => write(key, value, (v) => { els[key].textContent = v; });
 
-  // onBuy: called once per press of the flame button. onAgain: the same for Play Again.
-  function init(game, onBuy, onAgain) {
+  // onFlame, onFins, onAgain: called once per press of that button.
+  function init(game, onFlame, onFins, onAgain) {
     root = document.getElementById('hud');
     root.innerHTML =
       '<div class="stats">' +
@@ -46,10 +56,14 @@
       '</div>' +
       '<div class="hint" data-k="hint" aria-live="polite"></div>' +
       '<div class="fuel" aria-hidden="true"><i data-k="fuel"></i></div>' +
-      '<button type="button" class="flame">' + FLAME_ICON +
+      '<div class="upgrades"><button type="button" class="upgrade flame">' + FLAME_ICON +
         '<span class="what"><b data-k="level"></b><span data-k="effect"></span></span>' +
         '<span class="cost"><i class="mote"></i><span data-k="cost"></span></span>' +
       '</button>' +
+      '<button type="button" class="upgrade fins">' + FINS_ICON +
+        '<span class="what"><b data-k="finsLevel"></b></span>' +
+        '<span class="cost"><i class="mote"></i><span data-k="finsCost"></span></span>' +
+      '</button></div>' +
       '<div class="banner" data-k="banner" aria-hidden="true"></div>' +
       '<section class="end" role="dialog" aria-labelledby="end-title">' +
         '<h1 id="end-title">You reached the stars</h1>' +
@@ -60,11 +74,14 @@
     els = {};
     root.querySelectorAll('[data-k]').forEach((el) => { els[el.dataset.k] = el; });
     button = root.querySelector('.flame');
+    finsButton = root.querySelector('.fins');
+    row = root.querySelector('.upgrades');
     end = root.querySelector('.end');
     again = root.querySelector('.again');
     bar = root.querySelector('.fuel');
     if (game.alt > 40) TIPS.hold.left = 0;
-    onPress(button, onBuy);
+    onPress(button, onFlame);
+    onPress(finsButton, onFins);
     onPress(again, onAgain);
     update(game);
   }
@@ -116,6 +133,8 @@
       button.setAttribute('aria-disabled', String(!ready));
     });
 
+    updateFins(game);
+
     write('fuel', Math.round(game.fuel * 200), (v) => { els.fuel.style.transform = 'scaleX(' + v / 200 + ')'; });
     write('low', game.out || game.fuel < U.config.fuelLow, (low) => bar.classList.toggle('low', low));
     updateTip(game);
@@ -123,18 +142,41 @@
     updateEnd(game);
   }
 
+  // The Paper Fins button, which joins the flame's once they unlock.
+  function updateFins(game) {
+    const S = U.state;
+    write('two', S.finsUnlocked(game), (on) => row.classList.toggle('two', on));
+    write('fins', game.fins, () => {
+      const next = S.nextFins(game);
+      text('finsLevel', game.fins ? 'Fins ' + game.fins : 'Paper Fins');
+      text('finsCost', next ? next.cost.toLocaleString('en-US') : 'Full');
+      finsButton.classList.toggle('full', !next);
+      finsButton.setAttribute('aria-label', next
+        ? 'Upgrade Paper Fins to level ' + (game.fins + 1) + ', stronger steering, costs ' + next.cost + ' light' : 'Paper Fins are at their highest level');
+    });
+    write('finsReady', S.canBuyFins(game), (ready) => {
+      finsButton.classList.toggle('ready', ready);
+      finsButton.setAttribute('aria-disabled', String(!ready));
+    });
+  }
+
   // Which tip fits this moment, most urgent first.
   function wantedTip(game) {
     const W = game.weather;
     if (game.ending) return '';
     if (game.out) return 'out';
-    if (danger) return !game.holding ? 'safe' : W.force < 1 ? 'breeze' : W.kind;
-    if (game.holding && game.fuel < U.config.fuelLow) return 'rest';
+    if (danger) return !U.storm.exposed(game) ? 'safe' : W.force < 1 ? 'breeze' : W.kind;
+    if (U.storm.exposed(game) && game.fuel < U.config.fuelLow) return 'rest';
     if (!game.holding && game.alt < 40) return 'hold';
-    return U.flock.tip() || U.fireflies.tip(game);
+    const here = U.flock.tip() || U.fireflies.tip(game) || U.birds.tip() || U.rings.tip(game);
+    if (here && TIPS[here].left > 0) return here;
+    if (game.fins && steered < 1) return 'steer';
+    return !game.fins && U.state.canBuyFins(game) ? 'fins' : here;
   }
 
   function updateTip(game) {
+    if (Math.abs(game.steer) > 0.3) steered += Math.min(0.1, game.time - lastTime);
+    lastTime = game.time;
     const W = game.weather, before = danger;
     danger = !game.out && !!W.kind && (danger || (W.stage === 'warn' && (remind || U.storm.learning(game, W.kind))));
     if (before && !danger) remind = false;
@@ -183,17 +225,19 @@
   // The lantern was moved elsewhere: name its layer again, and teach a new climb.
   function restart() {
     layer = -1;
+    steered = 0;
     for (const key in FIRST_TIPS) TIPS[key].left = FIRST_TIPS[key];
   }
 
-  function bought() {
-    button.classList.remove('bought');
-    void button.offsetWidth;   // restart the flash
-    button.classList.add('bought');
+  function bought(name) {
+    const el = name === 'fins' ? finsButton : button;
+    el.classList.remove('bought');
+    void el.offsetWidth;   // restart the flash
+    el.classList.add('bought');
   }
 
   // Height in CSS px that the fuel bar and button take up, for placing the lantern.
   const clearance = (h) => (bar ? h - bar.offsetTop : 0);
 
-  U.hud = { init, update, onPress, restart: () => { if (root) restart(); }, bought: () => { if (button) bought(); }, clearance };
+  U.hud = { init, update, onPress, restart: () => { if (root) restart(); }, bought: (name) => { if (button) bought(name); }, clearance };
 })(window.Updraft = window.Updraft || {});

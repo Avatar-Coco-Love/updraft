@@ -1,4 +1,4 @@
-// Updraft: game state, saving, the flame upgrade, and lantern motion.
+// Updraft: game state, saving, the upgrades, and lantern motion.
 (function (U) {
   'use strict';
   const C = U.config;
@@ -20,7 +20,9 @@
       flame: Math.floor(num(s.flame, 0, 200, 0)),
       time: num(s.time, 0, 1e9, 0),
       motes: Math.floor(num(s.motes, 0, 1e9, 0)),
+      fins: Math.floor(num(s.fins, 0, C.fins.levels.length, 0)),
       freed, flock: freed.length, magnet: 0,
+      tailwind: 0, rush: 0, steer: 0, jolt: 0,
       rode: { gust: count(s.rode && s.rode.gust), bolt: count(s.rode && s.rode.bolt) },
       fuel: num(s.fuel, C.fuelEmbers, 1, 1),
       holding: false, boost: 0, speed: 0, x: 0, tilt: 0, sway: 0,
@@ -54,7 +56,7 @@
         version: 2,
         alt: U.storm.restingAlt(game), fuel: U.storm.restingFuel(game),
         light: game.light, flame: game.flame, time: game.time, motes: game.motes,
-        freed: game.freed, rode: game.rode,
+        fins: game.fins, freed: game.freed, rode: game.rode,
       }));
       return true;
     } catch (e) {
@@ -69,6 +71,18 @@
     if (!canBuyFlame(game)) return false;
     game.light -= flameCost(game.flame);
     game.flame++;
+    return true;
+  }
+
+  // Paper Fins: the next level, or undefined once they are full.
+  const nextFins = (game) => C.fins.levels[game.fins];
+  const finsUnlocked = (game) => game.fins > 0 || game.alt >= C.fins.from;
+  const canBuyFins = (game) => finsUnlocked(game) && !!nextFins(game) && game.light >= nextFins(game).cost;
+
+  function buyFins(game) {
+    if (!canBuyFins(game)) return false;
+    game.light -= nextFins(game).cost;
+    game.fins++;
     return true;
   }
 
@@ -91,7 +105,10 @@
   // The sway is added on top, so the camera does not cancel it out.
   function moveSideways(game, view, dt) {
     const size = view.playW / 390, S = C.sway, W = C.wind;
-    const wind = (breezeAt(game.time) + W.gust * U.storm.sidePush(game)) * size;
+    // Fins only bite while holding, so letting go in a storm lets go of the steering too.
+    const fins = game.fins && !game.ending && !game.out ? C.fins.levels[game.fins - 1].speed : 0;
+    game.steer += ((fins ? U.input.steer() : 0) * game.boost - game.steer) * (1 - Math.exp(-dt / 0.12));
+    const wind = (breezeAt(game.time) + W.gust * U.storm.sidePush(game) + fins * game.steer) * size;
     game.slide += (wind - game.slide) * (1 - Math.exp(-dt / W.catchUp));
     game.wander += game.slide * dt;
     game.cam += (game.wander - game.cam) * (1 - Math.exp(-dt / W.camera));
@@ -102,6 +119,8 @@
     const sway = S.width * size * (1 - (1 - S.inGust) * Math.abs(gale)) * still;
     game.x = view.cx + game.wander - game.cam + Math.sin(game.sway) * sway;
     game.tilt = Math.cos(game.sway) * S.tilt * still * (1 - 0.35 * game.boost)
+      + game.steer * 0.1
+      + Math.sin(game.time * 22) * 0.2 * game.jolt                     // rocked by birds
       + gale * W.lean                                                 // leans the way it is blown
       + Math.sin(game.time * 13) * 0.08 * game.weather.wind * game.weather.force           // shudders in a gust
       + Math.sin(game.time * 2.2) * 0.12 * Math.sin(Math.PI * game.sink);
@@ -111,6 +130,8 @@
   function step(game, view, dt) {
     const held = game.holding && !game.out && !game.ending;
     const ease = held ? C.boostIn : C.boostOut;
+    game.jolt = Math.max(0, game.jolt - dt / 0.9);
+    U.tailwind.step(game, dt);
     game.boost += ((held ? 1 : 0) - game.boost) * (1 - Math.exp(-dt / ease));
 
     if (game.ending) {
@@ -127,7 +148,7 @@
     } else {
       // A gust can push you down, but never back into the layer below.
       const floor = C.layers[U.layerIndexAt(game.alt)].start;
-      game.speed = speedAt(game.flame, U.storm.lift(game)) - U.storm.push(game);
+      game.speed = U.tailwind.speed(game, speedAt(game.flame, U.storm.lift(game)) - U.storm.push(game));
       game.alt = Math.min(C.topAlt, Math.max(floor, game.alt + game.speed * dt));
       game.time += dt;
       if (game.alt >= U.ending.starsStart) U.ending.begin(game);
@@ -136,5 +157,5 @@
     moveSideways(game, view, dt);
   }
 
-  U.state = { create, load, save, flameCost, canBuyFlame, buyFlame, speedAt, pathAhead, step };
+  U.state = { create, load, save, flameCost, canBuyFlame, buyFlame, nextFins, finsUnlocked, canBuyFins, buyFins, speedAt, pathAhead, step };
 })(window.Updraft = window.Updraft || {});

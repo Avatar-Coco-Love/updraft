@@ -329,10 +329,10 @@
 
     // Gone as soon as the danger is: a bolt's ring must not outlast its strike.
     const near = (gust && W.k < (warn ? 2 : 0.85)) || (strike && warn);
-    if (near && cue < 0.02) cueHeld = game.holding ? 1 : 0;
+    if (near && cue < 0.02) cueHeld = U.storm.exposed(game) ? 1 : 0;
     cue = ease(cue, near ? 1 : 0, 7, dt);
     if (near) cueSize = warn ? 1 - W.k : 0;
-    cueHeld = ease(cueHeld, game.holding ? 1 : 0, 12, dt);
+    cueHeld = ease(cueHeld, U.storm.exposed(game) ? 1 : 0, 12, dt);
 
     const sink = clamp(game.sink || 0);
     veil = ease(veil, game.out ? smooth(0, 0.28, sink) * (1 - smooth(0.7, 0.97, sink)) : 0, 9, dt);

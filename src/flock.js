@@ -20,7 +20,7 @@
   function slotOf(j, view, game, t) {
     const s = view.scale, side = j % 2 ? -1 : 1, row = Math.floor(j / 2) % 3, ring = Math.floor(j / 6);
     slot.x = side * (48 + row * 24 + ring * 30 + hash(j, 41) * 10) * s + Math.sin(t * 0.6 + j * 2.1) * 6 * s;
-    slot.y = (48 + row * 27 + (j % 2) * 13 + game.boost * 12 + Math.sin(t * 0.9 + j * 1.7) * 5) * s;
+    slot.y = (48 + row * 27 + (j % 2) * 13 + game.boost * 12 + game.rush * (26 + row * 20) + Math.sin(t * 0.9 + j * 1.7) * 5) * s;
     return slot;
   }
 

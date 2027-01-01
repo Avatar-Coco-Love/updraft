@@ -7,7 +7,7 @@
   const params = new URLSearchParams(location.search);
   const canvas = document.getElementById('sky');
   const ctx = canvas.getContext('2d', { alpha: false });
-  const view = { w: 0, h: 0, cx: 0, playW: 0, lanternY: 0, scale: 1 };
+  const view = { w: 0, h: 0, cx: 0, playW: 0, restY: 0, lanternY: 0, scale: 1 };
 
   // ?start=5000 and ?debug=1 are for testing: a throwaway run that never touches the save.
   const startAlt = parseFloat(params.get('start'));
@@ -19,11 +19,12 @@
 
   const save = () => { if (!throwaway) U.state.save(game); };
 
-  function buyFlame() {
-    if (game.ending || !U.state.buyFlame(game)) return;
-    U.hud.bought();
+  const buyer = (name, buy) => () => {
+    if (game.ending || !buy(game)) return;
+    U.hud.bought(name);
     save();
-  }
+  };
+  const buyFlame = buyer('flame', U.state.buyFlame), buyFins = buyer('fins', U.state.buyFins);
 
   // Everything outside `game` that remembers where the lantern was.
   function moved() {
@@ -31,6 +32,8 @@
     U.motes.restart();
     U.flock.restart();
     U.fireflies.restart();
+    U.rings.restart();
+    U.birds.restart();
     U.hud.restart();
   }
 
@@ -76,7 +79,7 @@
     view.playW = Math.min(w, 520);
     view.scale = Math.min(1.25, Math.max(0.62, Math.min(view.playW / 390, h / 700)));
     // The lantern is about 90px tall at scale 1; keep it clear of the button.
-    view.lanternY = Math.min(h * 0.62, h - U.hud.clearance(h) - 45 * view.scale - 14);
+    view.lanternY = view.restY = Math.min(h * 0.62, h - U.hud.clearance(h) - 45 * view.scale - 14);
   }
   const markResized = () => { resized = true; };
   addEventListener('resize', markResized);
@@ -93,20 +96,33 @@
 
     game.holding = U.input.holding();
     U.state.step(game, view, dt);
+    view.lanternY = view.restY - U.tailwind.surge(game, view);
     U.motes.update(dt, view, game, t);
     U.flock.update(dt, view, game, t);
     U.fireflies.update(dt, view, game);
+    U.rings.update(dt, view, game);
+    U.birds.update(dt, view, game, t);
 
+    const zoom = U.tailwind.zoom(game);            // never below 1, so the edges stay covered
+    ctx.save();
+    ctx.translate(game.x * (1 - zoom), view.lanternY * (1 - zoom));
+    ctx.scale(zoom, zoom);
     U.sky.draw(ctx, view, game, t, dt);
     U.weather.drawBack(ctx, view, game, t, dt);
+    U.tailwind.drawBack(ctx, view, game, t);
+    U.rings.drawBack(ctx, view, game, t);
     U.motes.draw(ctx, view, game, t);
     U.flock.draw(ctx, view, game, t);
     U.fireflies.draw(ctx, view, game, t);
     U.particles.update(dt, view, game, t);
     U.particles.draw(ctx, view, game, t);
     U.lantern.draw(ctx, view, game, t);
+    U.rings.drawFront(ctx, view, game, t);
+    U.birds.draw(ctx, view, game, t);
+    U.tailwind.drawFront(ctx, view, game, t);
     U.weather.drawFront(ctx, view, game, t, dt);
     U.ending.draw(ctx, view, game, t, dt);
+    ctx.restore();
     U.hud.update(game);
 
     sinceSave += dt;
@@ -115,10 +131,10 @@
 
   document.documentElement.classList.toggle('trailer', game.trailer);
   if (!game.trailer) {
-    U.hud.init(game, buyFlame, playAgain);
-    if (debug) U.debug.init(goTo);
+    U.hud.init(game, buyFlame, buyFins, playAgain);
+    if (debug) U.debug.init(goTo, () => { game.light += 100; });
   }
-  U.input.init(buyFlame);
+  U.input.init(buyFlame, buyFins);
   document.addEventListener('visibilitychange', () => { if (document.hidden) save(); });
   addEventListener('pagehide', save);
 

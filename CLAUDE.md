@@ -21,7 +21,7 @@ Solo entry by Cody for Asmongold's AI Game Jam (Jan 2027), with Claude as the bu
 - HUD is DOM, not canvas.
 
 ## Current status
-Session 7: playable start to finish, and the Dusk Meadow's signature is built: lost lanterns and the flock, fireflies and the Spark Magnet, and the first gust.
+Session 8: playable start to finish. Playtest fixes (storms clear in place, fireflies common and brighter), and the Cloud Sea's signature is built: updraft rings and the Tailwind, bird flocks, and Paper Fins.
 
 **Works:** sky and art for all six layers, hold/drift/auto-rise, motes and their pull, Flame upgrade, flame as fuel, gusts, rain, lightning, sinking, tips, HUD, saving, `?trailer=1`, a following camera and endless sky. Layer-name banners, the ending, the end screen with Play Again, and `?debug=1`. The warning ring, and big storm tips that stay until the player has let go for 1 gust and 2 bolts (`game.rode`, `lessons` in `src/config.js`).
 
@@ -29,18 +29,22 @@ Session 7: playable start to finish, and the Dusk Meadow's signature is built: l
 
 **The meadow:** lost lanterns and the flock are `src/flock.js`, fireflies and the magnet `src/fireflies.js`; heights and timings are `lost`, `flock`, `fireflies`, `pull.magnet` and the meadow's `firstGust` in `src/config.js`. Saves keep `freed` (places in `lost.alts`, so only add to its end); `game.flock` is its length.
 
+**The Cloud Sea:** rings are `src/rings.js`, birds `src/birds.js`; all numbers are `rings`, `birds`, `tailwind` and `fins` in `src/config.js`. `src/tailwind.js` holds the rush's speed, camera and art; anything can start one with `U.tailwind.give(game, seconds)`, so the Aurora's ribbons should use it. The camera surge moves `view.lanternY` away from `view.restY`. Birds aim at a holding lantern until they come into view, then fly straight; in tests, always holding was always hit and letting go within half a second nearly never was. Steering is `steer` in `src/input.js`, and only bites while holding.
+
+**Storm art:** nothing in a clearing storm may move up the screen; it reads as falling.
+
 **The ending:** it starts at 7,700 m, where the Stars begin, so nobody steers through the Stars and there are no motes there. A finished save reopens into the ending until Play Again is pressed. Anything that moves the lantern elsewhere must go through `moved()` in `src/main.js`.
 
 **Adding scenery:** anything in the world must move with `game.cam` (times a parallax) and repeat forever. Only the moon, milky way, afterglow and the constellation stay fixed.
 
-**Dev helpers:** `?debug=1` adds buttons that jump to any layer. `?start=5000` begins at that altitude; `?start=7690` is just before the ending. Neither reads or writes the save. Jumping to the meadow brings its lanterns, fireflies and first gust back.
+**Dev helpers:** `?debug=1` adds buttons that jump to any layer, and one for 100 light. `?start=5000` begins at that altitude; `?start=7690` is just before the ending. Neither reads or writes the save. Jumping to the meadow brings its lanterns, fireflies and first gust back.
 
 **Saves:** `version: 2` since the Aurora shrank; `migrate` in `src/state.js` moves older saves.
 
-**Next:** build the signatures in `DESIGN.md`, one layer per session, next the Cloud Sea: updraft rings (Tailwind), bird flocks, and Paper Fins (steering).
+**Next:** build the signatures in `DESIGN.md`, one layer per session, next the Rain Belt: warm ember pockets that refill the flame, and Soaked.
 
-**Not built yet:** the signatures of the Cloud Sea, Rain Belt, Storm Crown and Aurora; Tailwind and Soaked; Paper Fins.
+**Not built yet:** the signatures of the Rain Belt, Storm Crown and Aurora; Soaked.
 
-**Needs checking:** Cody's feel for freeing lanterns, the magnet, the first gust and the flock's income; the storm length, ring and hint, the Aurora's length, sway and mote pull; whether sinking to the start of the layer is too harsh; frame rate and gestures on real phones. If it's slow, first drop a row from `ROWS` in `src/sky.js`, then lower the streak count in `drawBlow` in `src/weather.js`. One simulated climb that reacts to warnings took about 28 minutes: 5, 7, 7, 7, then under 2 in the Aurora. Retune when all signatures exist.
+**Needs checking:** Cody's feel for the rush, the birds' fairness, fin strength and prices (40, 110, 240); the clearing storm and firefly count; freeing lanterns, the magnet, the first gust and the flock's income; the storm length, ring and hint, the Aurora's length, sway and mote pull; whether sinking to the start of the layer is too harsh; frame rate and gestures on real phones. If it's slow, first drop a row from `ROWS` in `src/sky.js`, then lower the streak count in `drawBlow` in `src/weather.js`. One simulated climb that reacts to warnings took about 26 minutes: 5, 5, 7.5, 7, then under 2 in the Aurora. Retune when all signatures exist.
 
 **Decided:** no offline progress for the jam.

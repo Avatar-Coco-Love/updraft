@@ -2,9 +2,13 @@
 //
 // Shared shapes, passed to every module:
 //   game = { alt, light, flame, time, motes,   // saved (metres, count, level, seconds, count)
+//            fins,                          // saved: Paper Fins level, 0 to fins.levels.length
 //            freed,                         // saved: which lost lanterns have been freed, as places in lost.alts
 //            flock,                         // live: how many lanterns follow, always freed.length
 //            magnet,                        // live: seconds left of the Spark Magnet
+//            tailwind, rush,                // live: seconds left of the Tailwind, and its eased 0..1 strength
+//            steer,                         // live: -1..1, how far the player is steering
+//            jolt,                          // live: 1..0 after flying into birds
 //            rode,                          // saved: { gust, bolt }, how many of each the player let go for
 //            fuel,                          // saved: 0..1 strength of the burning flame
 //            holding, boost, speed, x, tilt,   // live: bool, 0..1 eased hold, m/s up, screen px, radians
@@ -27,7 +31,8 @@
 //               seed }      // integer, new for each event
 //   view = { w, h,       // canvas size in CSS px
 //            cx, playW,  // centre and width of the play column in CSS px
-//            lanternY,   // the lantern's fixed screen y
+//            restY,      // the lantern's usual screen y
+//            lanternY,   // where it is now: higher for a moment as a Tailwind begins
 //            scale }     // size multiplier for art (1 on a typical phone)
 // World to screen: y = view.lanternY - (worldAlt - game.alt) * config.pxPerMetre
 //                  x = view.cx + worldX - game.cam, times a parallax below 1 for anything far away
@@ -84,6 +89,38 @@
       seconds: 15,         // how long the magnet lasts
       reach: 230,          // they drift toward the lantern from here
       touch: 75,
+    },
+
+    // A few seconds of fast rising that burns no flame.
+    tailwind: {
+      seconds: 4,
+      speed: 2.5,          // times the speed of a full hold
+      easeIn: 0.16,        // seconds
+      easeOut: 0.7,
+      surge: 78,           // px the lantern leaps up the screen
+      zoom: 0.07,          // how far the camera punches in
+    },
+    // Updraft rings, which give the Tailwind: [altitude, px beside the path]. Those a short way
+    // apart chain into one long rush. Sizes are CSS px on a 390px-wide play column.
+    rings: {
+      reach: 84,           // passing within this of the middle counts
+      list: [[1060, 0], [1200, 50], [1330, -60], [1372, -20], [1530, 90], [1690, -50], [1732, -15], [1880, -100],
+        [2030, 40], [2072, 10], [2114, 0], [2280, 105], [2430, -50], [2472, -20], [2610, 45], [2652, 15], [2694, 0]],
+    },
+    // Bird flocks that cross the path.
+    birds: {
+      alts: [1145, 1275, 1460, 1610, 1820, 1965, 2215, 2365, 2555],
+      count: 7,
+      speed: 48,           // px/s for each m/s of the lantern's drifting speed
+      reach: 36,           // closer than this to a bird is a hit
+      cost: 0.18,          // fuel lost if held
+      shove: 130,          // px/s sideways
+    },
+    // Paper Fins: steering while holding. One entry per level.
+    fins: {
+      from: 1000,          // the altitude that unlocks them
+      levels: [{ cost: 40, speed: 70 }, { cost: 110, speed: 105 }, { cost: 240, speed: 140 }],   // px/s on a 390px column
+      drag: 64,            // px the finger slides for full steering
     },
 
     // How the lantern moves sideways. All of its feel is tuned here.

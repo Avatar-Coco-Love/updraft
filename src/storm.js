@@ -17,8 +17,9 @@
   const layerOf = (game) => C.layers[U.layerIndexAt(game.alt)];
   const schedule = (w) => { wait = w.every * (0.7 + Math.random() * 0.6); };
 
-  // Only a held flame is exposed: letting go always makes a hit small.
-  const exposure = (game) => C.driftCost + (1 - C.driftCost) * (game.holding ? game.boost : 0);
+  // Only a held flame is exposed: letting go always makes a hit small, and so does a Tailwind.
+  const exposed = (game) => game.holding && !U.tailwind.on(game);
+  const exposure = (game) => C.driftCost + (1 - C.driftCost) * (exposed(game) ? game.boost : 0);
 
   function endEvent(W) {
     W.kind = W.stage = '';
@@ -42,7 +43,7 @@
     const to = layerOf(game).start, depth = game.alt - to;
     fall = { from: game.alt, to, seconds: Math.min(C.sinkTime[1], Math.max(C.sinkTime[0], depth / 300)) };
     game.out = true;
-    game.sink = 0;
+    game.sink = game.tailwind = game.rush = 0;
     endEvent(game.weather);
   }
 
@@ -65,7 +66,7 @@
     endEvent(game.weather);
     game.weather.wind = game.weather.rain = 0;
     game.out = false;
-    game.sink = 0;
+    game.sink = game.tailwind = game.rush = game.jolt = 0;
     fall = null;
     wait = null;
     taught = false;
@@ -98,6 +99,7 @@
       if (!w) { wait = null; return; }
       if (wait === null) schedule(w);
       wait -= dt;
+      if (U.tailwind.on(game)) wait = Math.max(wait, 1.5);   // never cuts a rush short
       if (wait > 0) return;
       beginEvent(W, w, Math.random() < w.bolts ? 'bolt' : 'gust');
       schedule(w);
@@ -120,7 +122,7 @@
       return;
     }
     if (!bolt) {
-      if (game.holding) heldFor += dt;
+      if (exposed(game)) heldFor += dt;
       hurt(game, event.gust * exposure(game) * dt / length);
     }
     if (!W.kind || W.k < 1) return;      // a hit that put the flame out has already ended
@@ -147,7 +149,9 @@
     if (game.out) {
       sink(game, dt);
     } else {
-      if (game.holding) {
+      if (game.holding && U.tailwind.on(game)) {
+        // the wind does the lifting, and no flame is burned
+      } else if (game.holding) {
         const burn = C.fuelBurn * (1 + C.rainBurn * W.rain);
         game.fuel = Math.max(Math.min(game.fuel, C.fuelEmbers), game.fuel - burn * dt);
       } else {
@@ -175,5 +179,5 @@
   const restingAlt = (game) => (fall ? fall.to : game.ending ? U.ending.starsStart : game.alt);
   const restingFuel = (game) => (fall ? 1 : game.fuel);
 
-  U.storm = { create, reset, step, learning, push, sidePush, lift, restingAlt, restingFuel };
+  U.storm = { create, reset, step, learning, exposed, exposure, push, sidePush, lift, restingAlt, restingFuel };
 })(window.Updraft = window.Updraft || {});

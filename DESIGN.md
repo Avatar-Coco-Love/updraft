@@ -8,13 +8,13 @@
 3. Collect **light motes** floating in the sky. Most lie in or near the lantern's path, so a normal climb gathers plenty. The lantern gently pulls in nearby motes, and pulls harder while you are **not** holding, so letting go to rest is also how you gather light.
 4. Spend light on upgrades:
    - **Flame:** rise speed.
-   - **Paper Fins** (planned, 2 or 3 levels, unlocks in the Cloud Sea): gentle steering. See Sideways movement.
+   - **Paper Fins** (3 levels, unlocks in the Cloud Sea): gentle steering. See Sideways movement.
    - Lanterns are not bought: you free lost ones on the way up. They join your flock, trail behind you, and each earns one mote's worth of light every 25 seconds while you play.
 
 ## Sideways movement
 - **Calm by default.** The lantern sways slowly and clearly from side to side around the centre, and a faint breeze carries it along.
 - **No steering at first.** Beyond the sway, only wind moves it sideways. A storm gust shoves it hard to one side, so a sudden shove always means danger.
-- **Paper Fins (planned) add gentle steering.** While holding, slide the finger or mouse left or right (or use the arrow keys) and the lantern leans that way; each level leans harder. Letting go in a storm also lets go of the steering, so the wind still matters.
+- **Paper Fins add gentle steering.** While holding, slide the finger or mouse left or right (or use the arrow keys or A and D) and the lantern leans that way; each level leans harder. Letting go in a storm also lets go of the steering, so the wind still matters.
 - **Gusts are a chance too.** Some motes float off to the sides, where only the wind can take you.
 - **The sky has no walls.** The camera follows the lantern, and the clouds, hills, motes and weather continue forever in both directions.
 
@@ -24,7 +24,7 @@ Each layer changes the sky colors, and its name shows briefly as a banner when y
 | # | Layer | Height | Mood | Signature | Now |
 |---|---|---|---|---|---|
 | 1 | **Dusk Meadow** | 0 to 1,000 m | Calm tutorial | Lost lanterns to free, which join the flock. Fireflies to collect. One very gentle first gust that teaches "let go!" | Built: 4 lost lanterns, 9 firefly swarms, the first gust |
-| 2 | **Cloud Sea** | 1,000 to 2,800 m | First speed rush | Updraft rings that boost you, and bird flocks to avoid. **Paper Fins** unlock here | Gentle gusts, with no lesson unless the meadow's was missed |
+| 2 | **Cloud Sea** | 1,000 to 2,800 m | First speed rush | Updraft rings that boost you, and bird flocks to avoid. **Paper Fins** unlock here | Built: 17 updraft rings, 9 bird flocks, Paper Fins. Gentle gusts too, with no lesson unless the meadow's was missed |
 | 3 | **Rain Belt** | 2,800 to 4,800 m | Keep the flame alive | Rain dims the flame; warm ember pockets refill it | Rain and gusts |
 | 4 | **Storm Crown** | 4,800 to 7,000 m | The climax | The storm chases from below, with lightning strikes and warning flashes | Gusts, lightning, rain |
 | 5 | **Aurora** | 7,000 to 7,700 m | Calm reward, under 2 minutes | Aurora ribbons to ride for speed. Never any storms | Calm, short climb |
@@ -35,14 +35,18 @@ Each layer changes the sky colors, and its name shows briefly as a banner when y
 - **Fireflies** are common, and float in the path as a glowing green cloud. Touching a swarm gives the Spark Magnet.
 - **The first gust** comes once, a little past 400 m, and waits until you are holding so there is something to let go of. It looks and pushes about half as strong as a storm gust, and can't put the flame out.
 
+**The Cloud Sea in detail**
+- **Updraft rings** float on the way up. Rising through one gives the Tailwind. Some are in the path, some sit beside it where sway, luck or Paper Fins take you, and some come in chains that make one long rush.
+- **Bird flocks** cross the path, timed to meet a lantern that keeps holding. Let go as they come into view and they pass. Hitting one costs some flame and a stumble, as much as you are holding, and can't put the flame out. A Tailwind scatters them harmlessly.
+
 Rules for every signature:
 - It can be played with one thumb, and is announced before it matters.
 - Missing a good thing costs nothing. Hitting a bad thing costs flame or speed, never a game over.
 - Intense moments are short, and followed by a rest.
 
 ### Buffs and debuffs
-The Spark Magnet is built; the others are planned. Short, and always visible on the lantern itself. Each arrives with the layer that uses it.
-- **Tailwind** (from updraft rings and aurora ribbons): a few seconds of much faster rising that burns no flame.
+The Spark Magnet and the Tailwind are built; Soaked is planned. Short, and always visible on the lantern itself. Each arrives with the layer that uses it.
+- **Tailwind** (from updraft rings and aurora ribbons): 4 seconds of rising 2.5 times as fast as a full hold, and it burns no flame. Ribbons of wind wind around the lantern and shorten as it runs out. No gust starts during one, and one already blowing does little.
 - **Spark Magnet** (from fireflies): for 15 seconds the lantern pulls in motes from much farther away. The fireflies circle the lantern and leave one by one as it runs out.
 - **Soaked** (from heavy rain): heavier, so it rises slower until an ember pocket or a dry spell dries it.
 
@@ -69,7 +73,7 @@ Procedural canvas art only: gradients, glow, parallax clouds, particles. Warm la
 Adding `?trailer=1` to the URL hides all HUD/UI for clean recording.
 
 ## Debug mode
-Adding `?debug=1` to the URL shows buttons that jump to any layer. It never reads or writes the save.
+Adding `?debug=1` to the URL shows buttons that jump to any layer, and one that gives 100 light. It never reads or writes the save.
 
 ## Out of scope
 Offline progress (revisit after the jam), accounts, ads, in-app purchases, multiplayer, and external art assets.

@@ -103,6 +103,37 @@
     ctx.fill();
   }
 
+  // Paper Fins: a pair on the lower body, longer with each level, that tip as the player steers.
+  function drawFins(ctx, game, t) {
+    const long = 15 + game.fins * 5;
+    for (const side of [-1, 1]) {
+      const tip = Math.sin(t * 1.9 + side) * 0.05 + (game.steer || 0) * side * 0.35;
+      ctx.save();
+      ctx.translate(side * 23, 6);
+      ctx.scale(side, 1);
+      ctx.rotate(tip);
+      ctx.fillStyle = '#c9523a';
+      ctx.beginPath();
+      ctx.moveTo(-5, -12);
+      ctx.quadraticCurveTo(long * 0.7, -6, long + 4, 13);
+      ctx.quadraticCurveTo(long * 0.5, 9, -5, 15);
+      ctx.fill();
+      ctx.fillStyle = '#ffb765';
+      ctx.beginPath();
+      ctx.moveTo(-5, -9);
+      ctx.quadraticCurveTo(long * 0.6, -4, long, 10);
+      ctx.quadraticCurveTo(long * 0.4, 5, -5, 9);
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(122,40,40,.7)';        // bamboo ribs
+      ctx.lineWidth = 0.9;
+      ctx.beginPath();
+      ctx.moveTo(-4, -3); ctx.lineTo(long * 0.82, 6);
+      ctx.moveTo(-4, 4); ctx.lineTo(long * 0.6, 7);
+      ctx.stroke();
+      ctx.restore();
+    }
+  }
+
   // How brightly the flame burns, eased so a strike or a relight does not jump.
   let burning = 1, lastT = 0;
   function easeBurning(game, t) {
@@ -139,6 +170,8 @@
 
     ctx.rotate(game.tilt || 0);
     ctx.scale(s, s);
+
+    if (game.fins) drawFins(ctx, game, t);
 
     // The baked paper, then again as added light when the flame flares.
     ctx.globalAlpha = 1;
