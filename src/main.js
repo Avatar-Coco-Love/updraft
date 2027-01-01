@@ -1,0 +1,81 @@
+// Updraft: canvas sizing, the frame loop, and wiring the modules together.
+(function (U) {
+  'use strict';
+  const C = U.config;
+  const AUTOSAVE_SECONDS = 5;
+
+  const params = new URLSearchParams(location.search);
+  const canvas = document.getElementById('sky');
+  const ctx = canvas.getContext('2d', { alpha: false });
+  const view = { w: 0, h: 0, cx: 0, playW: 0, lanternY: 0, scale: 1 };
+
+  // ?start=5000 is for testing: a throwaway run that never touches the save.
+  const startAlt = parseFloat(params.get('start'));
+  const throwaway = Number.isFinite(startAlt);
+  const game = throwaway ? U.state.create({ alt: startAlt }) : U.state.load();
+  game.trailer = params.get('trailer') === '1';
+
+  const save = () => { if (!throwaway) U.state.save(game); };
+
+  function buyFlame() {
+    if (!U.state.buyFlame(game)) return;
+    U.hud.bought();
+    save();
+  }
+
+  let dpr = 0, resized = true;
+  function resize() {
+    resized = false;
+    dpr = window.devicePixelRatio;
+    const ratio = Math.min(2, dpr || 1);
+    const w = view.w = Math.max(1, canvas.clientWidth);
+    const h = view.h = Math.max(1, canvas.clientHeight);
+    const pw = Math.round(w * ratio), ph = Math.round(h * ratio);
+    if (canvas.width !== pw) canvas.width = pw;
+    if (canvas.height !== ph) canvas.height = ph;
+    ctx.setTransform(pw / w, 0, 0, ph / h, 0, 0);
+
+    view.cx = w / 2;
+    view.playW = Math.min(w, 520);
+    view.scale = Math.min(1.25, Math.max(0.62, Math.min(view.playW / 390, h / 700)));
+    // The lantern is about 90px tall at scale 1; keep it clear of the button.
+    view.lanternY = Math.min(h * 0.62, h - U.hud.clearance(h) - 45 * view.scale - 14);
+  }
+  const markResized = () => { resized = true; };
+  addEventListener('resize', markResized);
+  addEventListener('orientationchange', markResized);
+  if (window.ResizeObserver) new ResizeObserver(markResized).observe(canvas);
+
+  let last = 0, t = 0, sinceSave = 0;
+  function frame(now) {
+    requestAnimationFrame(frame);
+    const dt = Math.min(0.05, Math.max(0, (now - last) / 1000));
+    last = now;
+    t += dt;
+    if (resized || dpr !== window.devicePixelRatio) resize();
+
+    game.holding = U.input.holding();
+    U.state.step(game, view, dt);
+    U.motes.update(dt, view, game, t);
+
+    U.sky.draw(ctx, view, game, t, dt);
+    U.motes.draw(ctx, view, game, t);
+    U.particles.update(dt, view, game, t);
+    U.particles.draw(ctx, view, game, t);
+    U.lantern.draw(ctx, view, game, t);
+    U.hud.update(game);
+
+    sinceSave += dt;
+    if (sinceSave >= AUTOSAVE_SECONDS) { sinceSave = 0; save(); }
+  }
+
+  document.documentElement.classList.toggle('trailer', game.trailer);
+  if (!game.trailer) U.hud.init(game, buyFlame);
+  U.input.init(buyFlame);
+  document.addEventListener('visibilitychange', () => { if (document.hidden) save(); });
+  addEventListener('pagehide', save);
+
+  U.game = game;   // handy in the browser console
+  U.view = view;
+  requestAnimationFrame((now) => { last = now; frame(now); });
+})(window.Updraft = window.Updraft || {});
