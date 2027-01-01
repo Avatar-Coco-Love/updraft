@@ -44,6 +44,30 @@
   const warm = A.glow(128, [255, 160, 84], 1.5);
   const violet = A.glow(128, [136, 104, 240], 1.5);
 
+  const coral = A.glow(128, [255, 84, 70], 1.5);
+
+  // Darkness with a hole in it, for closing in on the lantern.
+  const SHADE = [7, 5, 16];
+  const hole = A.pixels(128, 128, (x, y, out) => {
+    out[0] = SHADE[0]; out[1] = SHADE[1]; out[2] = SHADE[2];
+    out[3] = smooth(0.24, 0.98, Math.hypot(x - 63.5, y - 63.5) / 63.5);
+  });
+  function closeIn(ctx, view, x, y, radius, alpha) {
+    const l = Math.round(x - radius), u = Math.round(y - radius), d = Math.round(radius * 2), r = l + d, b = u + d;
+    ctx.globalAlpha = alpha;
+    ctx.drawImage(hole, l, u, d, d);
+    ctx.fillStyle = 'rgb(' + SHADE + ')';
+    if (u > 0) ctx.fillRect(0, 0, view.w, u);
+    if (b < view.h) ctx.fillRect(0, b, view.w, view.h - b);
+    const top = Math.max(0, u), tall = Math.min(view.h, b) - top;
+    if (l > 0) ctx.fillRect(0, top, l, tall);
+    if (r < view.w) ctx.fillRect(r, top, view.w - r, tall);
+  }
+
+  // How near it is to catching the lantern, 0..1, and a heartbeat that quickens with it.
+  const threat = (game) => smooth(0.62, 0.06, game.chase.gap) * smooth(0.3, 0.9, game.chase.near);
+  const heart = () => Math.pow(0.5 + 0.5 * Math.sin(beat), 3);
+
   // step, size: px between billows and across one. y: px below the crest. p: sideways parallax.
   // rise: px each billow climbs in its life. rate: lives per second.
   const ROWS = [
@@ -56,6 +80,7 @@
   const SMOKE = { set: dark, step: 130, size: 120, y: -6, p: 0.8, rise: 150, rate: 0.34, wind: 20 };
 
   let run = 0, lastT = 0;      // the churn's own clock, which runs faster as the climax builds
+  let beat = 0, tight = 0;     // the heartbeat's phase; eased 0..1 how far the dark has closed in
 
   // Screen y of the crest.
   const crestY = (view, game) => lerp(view.lanternY + 40 * view.scale, view.h - 26 * view.scale, game.chase.gap);
@@ -97,10 +122,39 @@
     ctx.globalCompositeOperation = 'source-over';
   }
 
+  // Lightning that crawls along the crest, more of it the nearer the wall is.
+  function drawCrawl(ctx, view, game, top, near) {
+    const s = view.scale, n = Math.max(3, Math.round(view.w / (130 * s)));
+    ctx.globalCompositeOperation = 'lighter';
+    ctx.lineJoin = 'round';
+    for (let i = 0; i < n; i++) {
+      const life = run * (0.5 + 0.3 * hash(i, 81)) + hash(i, 82), lap = Math.floor(life), k = life - lap;
+      if (hash(i, 83 + lap) > 0.25 + 0.65 * near) continue;
+      const a = smooth(0, 0.06, k) * Math.exp(-k * 4) * (0.35 + 0.65 * near) * (calm.matches ? 0.5 : 1);
+      if (a < 0.03) continue;
+      const long = (110 + hash(i, 84 + lap) * 130) * s, x0 = (i + hash(i, 85 + lap)) / n * view.w - long / 2;
+      ctx.beginPath();
+      for (let j = 0; j <= 12; j++) {
+        const v = j / 12, y = top + (18 - Math.sin(v * Math.PI) * 34 * hash(i, 86 + lap) + (hash(i * 31 + j, lap) - 0.5) * 26) * s;
+        if (j) ctx.lineTo(x0 + v * long, y); else ctx.moveTo(x0, y);
+      }
+      for (const [w, color, q] of [[7, '#7a5cff', 0.3], [3, '#b9a8ff', 0.6], [1.2, '#ffffff', 1]]) {
+        ctx.lineWidth = w * s;
+        ctx.strokeStyle = color;
+        ctx.globalAlpha = a * q;
+        ctx.stroke();
+      }
+    }
+    ctx.globalCompositeOperation = 'source-over';
+  }
+
   function drawBack(ctx, view, game, t) {
     const G = game.chase, dt = Math.min(0.1, Math.max(0, t - lastT)), s = view.scale;
     lastT = t;
     run += dt * (G.phase ? 1 + 0.6 * G.power : 0.6);         // calmer as it falls away, so nothing in it climbs
+    const near = threat(game), gripped = G.phase === 'caught';
+    beat += dt * lerp(4, 9, gripped ? 1 : near);
+    tight += ((gripped ? 0.45 + 0.55 * G.grip : 0) - tight) * (1 - Math.exp(-dt / (gripped ? 0.3 : 0.5)));
     if (G.near < 0.01 && G.gap > 1.39) return;
     const top = crestY(view, game), shown = smooth(0, 0.25, G.near);
     // The whole sky darkens, most of all below.
@@ -124,16 +178,23 @@
       ctx.fillStyle = g;
       ctx.fillRect(0, top + 70 * s, view.w, view.h - top);
     }
+    if (near > 0.01) {                                       // the crest glows the colour of danger
+      ctx.globalCompositeOperation = 'lighter';
+      ctx.globalAlpha = near * (0.3 + 0.3 * heart());
+      A.blit(ctx, coral, game.x, top + 40 * s, view.w * 1.5, 210 * s);
+      ctx.globalCompositeOperation = 'source-over';
+    }
     drawInside(ctx, view, game, top, 1);
     drawRow(ctx, view, game, ROWS[2], 3, top, shown);
     const close = smooth(0.75, 0.1, G.gap) * shown;
     if (close > 0.01) {
-      drawRow(ctx, view, game, SMOKE, 4, top, close * 0.7);
+      drawRow(ctx, view, game, SMOKE, 4, top, close * 0.9);
       ctx.globalCompositeOperation = 'lighter';              // the flame lights the cloud that hunts it
       ctx.globalAlpha = close * 0.5 * (0.3 + 0.7 * game.fuel);
       A.blit(ctx, warm, game.x, Math.max(top, view.lanternY) + 46 * s, 330 * s, 170 * s);
       ctx.globalCompositeOperation = 'source-over';
     }
+    if (shown > 0.01) drawCrawl(ctx, view, game, top, near);
     ctx.globalAlpha = 1;
   }
 
@@ -141,10 +202,11 @@
   function drawFront(ctx, view, game) {
     const G = game.chase, shown = smooth(0, 0.25, G.near), top = crestY(view, game);
     if (shown < 0.01 || top > view.h + 60 * view.scale) return;
+    const s = view.scale, near = threat(game), far = Math.hypot(view.w, view.h);
     const over = smooth(0, -0.7, G.gap);
     drawRow(ctx, view, game, FRONT, 5, top, shown * lerp(0.92, 0.42, over));
     if (over > 0.01) {
-      ctx.globalAlpha = over * 0.45 * shown;
+      ctx.globalAlpha = over * 0.3 * shown;
       ctx.fillStyle = '#090716';
       ctx.fillRect(0, 0, view.w, view.h);
       drawInside(ctx, view, game, view.lanternY - 160 * view.scale, 2);
@@ -153,6 +215,10 @@
       A.blit(ctx, warm, game.x, view.lanternY + 14 * view.scale, 250 * view.scale, 250 * view.scale);
       ctx.globalCompositeOperation = 'source-over';
     }
+    // The dark closes in from the edges as the wall nears, then shut around a caught lantern.
+    // Breaking free opens it again.
+    const dark = Math.max(near * (0.5 + 0.14 * heart()), 0.9 * smooth(0, 0.5, tight)) * shown;
+    if (dark > 0.01) closeIn(ctx, view, game.x, view.lanternY, lerp(lerp(far, far * 0.72, near), (165 + 14 * heart()) * s, smooth(0, 1, tight)), dark);
     ctx.globalAlpha = 1;
   }
 
@@ -160,8 +226,8 @@
   function shake(game, view, t) {
     const G = game.chase;
     if (calm.matches) return [0, 0];
-    const rumble = G.phase === 'run' ? 1.6 * smooth(0.5, 0, G.gap) : 0;
-    const size = (rumble + 9 * Math.exp(-G.hit * 2.6) + 5 * Math.exp(-G.out * 3)) * view.scale;
+    const rumble = G.phase === 'run' ? 2.6 * smooth(0.65, 0, G.gap) : G.phase === 'caught' ? 3 * G.grip : 0;
+    const size = (rumble + 9 * Math.exp(-G.hit * 2.6) + 5 * Math.exp(-G.out * 3) + 15 * Math.pow(game.struck, 3)) * view.scale;
     return size < 0.05 ? [0, 0] : [(noise(t * 17, 3) - 0.5) * 2 * size, (noise(t * 19, 8) - 0.5) * 2 * size];
   }
 

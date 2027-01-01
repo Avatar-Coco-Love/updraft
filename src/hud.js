@@ -32,15 +32,20 @@
     ember: { text: 'Warm embers! Fly through them', left: 3 },
     soaked: { text: 'Soaked and heavy! Embers dry you', left: 3 },
     chase: { text: 'The storm rises! Climb!', storm: true, left: 3 },
-    caught: { text: 'Caught! Hang on', storm: true, left: 2 },
+    close: { text: 'It\u2019s right below! Climb!', storm: true, left: Infinity },
+    caught: { text: 'Caught! Hold to escape!', storm: true, left: Infinity },
+    freed: { text: 'You broke free!', left: 3 },
+    spill: { text: 'Free! Grab your light back', left: 3 },
+    struck: { text: 'Struck! Let go next time', storm: true, left: Infinity },
     outran: { text: 'You outran it! Rest a moment', left: 2 },
     fins: { text: 'Paper Fins let you steer', left: 2 },
     steer: { text: 'Hold and slide to steer', left: 3 },
   };
   const FIRST_TIPS = {};                // how often each of these tips shows on a new climb
-  for (const key of ['hold', 'lost', 'joined', 'flies', 'magnet', 'ring', 'tailwind', 'birds', 'rain', 'ember', 'soaked', 'chase', 'caught', 'outran', 'fins', 'steer']) FIRST_TIPS[key] = TIPS[key].left;
+  for (const key of ['hold', 'lost', 'joined', 'flies', 'magnet', 'ring', 'tailwind', 'birds', 'rain', 'ember', 'soaked', 'chase', 'freed', 'spill', 'outran', 'fins', 'steer']) FIRST_TIPS[key] = TIPS[key].left;
   let remind = false, danger = false;   // show the next storm tip anyway; one is showing now
   let lastTime = 0, steered = 0;                      // seconds of steering so far
+  let strucks = 0;                      // seconds left of telling the player they were struck
   let root, button, finsButton, row, bar, end, again, els, tip = '', layer = -1;
   const shown = {};
 
@@ -143,6 +148,7 @@
 
     write('fuel', Math.round(game.fuel * 200), (v) => { els.fuel.style.transform = 'scaleX(' + v / 200 + ')'; });
     write('low', game.out || game.fuel < U.config.fuelLow, (low) => bar.classList.toggle('low', low));
+    write('hurt', game.struck > 0.2 || game.chase.phase === 'caught', (on) => bar.classList.toggle('hurt', on));
     updateTip(game);
     updateBanner(game);
     updateEnd(game);
@@ -171,6 +177,8 @@
     const W = game.weather;
     if (game.ending) return '';
     if (game.out) return 'out';
+    if (game.chase.phase === 'caught') return 'caught';
+    if (strucks > 0) return 'struck';
     if (danger) return !U.storm.exposed(game) ? 'safe' : W.force < 1 ? 'breeze' : W.kind;
     const chase = U.chase.tip(game);
     if (chase && TIPS[chase].left > 0) return chase;
@@ -184,6 +192,7 @@
 
   function updateTip(game) {
     if (Math.abs(game.steer) > 0.3) steered += Math.min(0.1, game.time - lastTime);
+    strucks = game.struck > 0.9 ? 2 : Math.max(0, strucks - Math.max(0, game.time - lastTime));
     lastTime = game.time;
     const W = game.weather, before = danger;
     danger = !game.out && !!W.kind && (danger || (W.stage === 'warn' && (remind || U.storm.learning(game, W.kind))));
@@ -233,7 +242,7 @@
   // The lantern was moved elsewhere: name its layer again, and teach a new climb.
   function restart() {
     layer = -1;
-    steered = 0;
+    steered = strucks = 0;
     for (const key in FIRST_TIPS) TIPS[key].left = FIRST_TIPS[key];
   }
 

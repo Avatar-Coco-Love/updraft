@@ -12,6 +12,14 @@
   const wide = A.glow(384, [255, 146, 48], 2.1);
   const inner = A.glow(192, [255, 186, 98], 1.7);
   const hot = A.glow(96, [255, 236, 180], 1.8);
+  // The flame as it shows through the paper: a soft teardrop, base at the bottom.
+  const through = A.pixels(64, 128, (x, y, out) => {
+    const v = 1 - (y + 0.5) / 128, d = Math.abs(x + 0.5 - 32) / 32;
+    const wide = 0.72 * Math.pow(Math.sin(Math.PI * Math.pow(A.clamp(v * 1.06), 0.55)), 0.9);
+    const k = A.smooth(wide + 0.12, wide * 0.6, d) * A.smooth(1, 0.8, v) * A.smooth(0, 0.1, v), heart = A.smooth(0.85, 0.15, d / Math.max(wide, 0.01)) * A.smooth(0.85, 0.3, v);
+    out[0] = 255; out[1] = A.lerp(164, 252, heart); out[2] = A.lerp(52, 220, heart);
+    out[3] = k;
+  });
   const moteHalo = A.glow(128, [255, 158, 48], 1.7);
   const moteShade = A.glow(96, [92, 32, 66], 1.3);
   const moteCore = A.glow(64, [255, 246, 206], 0.75);
@@ -173,6 +181,8 @@
 
     if (game.fins) drawFins(ctx, game, t);
 
+    drawBurner(ctx, game, t, lit, boost, level);     // hangs inside the mouth, so the paper covers it
+
     // The baked paper, then again as added light when the flame flares.
     ctx.globalAlpha = 1;
     ctx.drawImage(body, BOX.x, BOX.y, BOX.w, BOX.h);
@@ -185,28 +195,49 @@
     ctx.globalAlpha = A.clamp((power - 0.72) * 0.42);
     ctx.drawImage(body, BOX.x, BOX.y, BOX.w, BOX.h);
     // Light of the flame through the lower paper.
-    ctx.globalAlpha = Math.min(0.9, 0.5 * power);
-    A.blit(ctx, hot, Math.sin(t * 9) * 0.6, 17, 46, 58 + boost * 16);
+    ctx.globalAlpha = Math.min(0.6, 0.27 * power);
+    A.blit(ctx, hot, Math.sin(t * 9) * 0.6, 14, 50, 64 + boost * 14);
     ctx.globalCompositeOperation = 'source-over';
-    ctx.globalAlpha = 1;
+    if (lit > 0.04) {                                            // and its shape, soft and blurred by the paper
+      const f = flameAt(game, t, lit, boost, level), tall = f.h * 1.3;
+      ctx.globalAlpha = Math.min(0.85, lit * 1.1) * flicker;
+      ctx.save();
+      ctx.transform(1, 0, -f.sway / f.h, 1, 0, BASE - 4);
+      ctx.drawImage(through, -10 * f.fire, -tall, 20 * f.fire, tall);
+      ctx.restore();
+    }
+    ctx.restore();
+  }
 
-    // Burner: two wires and a small cup hanging under the hoop.
+  const BASE = 36.5;           // local y where the flame meets the cup, just inside the mouth
+
+  // The live flame's size and lean.
+  const flameNow = { fire: 1, h: 20, sway: 0 };
+  function flameAt(game, t, lit, boost, level) {
+    flameNow.fire = 0.35 + 0.65 * lit;
+    flameNow.h = (19 + boost * 9 + level * 3) * flameNow.fire * (0.88 + 0.24 * A.noise(t * 9, 11));
+    flameNow.sway = (A.noise(t * 5, 20) - 0.5) * 5 - (game.tilt || 0) * 10;
+    return flameNow;
+  }
+
+  function drawBurner(ctx, game, t, lit, boost, level) {
+    ctx.save();
+    // Two wires and a small cup just under the hoop.
     ctx.strokeStyle = 'rgba(70,26,30,.85)';
     ctx.lineWidth = 0.9;
     ctx.beginPath();
-    ctx.moveTo(-NECK + 2, MOUTH + 1); ctx.quadraticCurveTo(-9, 42, 0, 43);
-    ctx.quadraticCurveTo(9, 42, NECK - 2, MOUTH + 1);
+    ctx.moveTo(-NECK + 2, MOUTH + 1); ctx.quadraticCurveTo(-10, 37, 0, 38);
+    ctx.quadraticCurveTo(10, 37, NECK - 2, MOUTH + 1);
     ctx.stroke();
     ctx.fillStyle = '#4a1c22';
     ctx.beginPath();
-    ctx.ellipse(0, 43, 5.2, 2.2, 0, 0, TAU);
+    ctx.ellipse(0, 38, 5.2, 2.2, 0, 0, TAU);
     ctx.fill();
 
     // Flame: three nested tongues.
     if (lit < 0.04) { ctx.restore(); return; }
-    const fire = 0.35 + 0.65 * lit;
-    const h = (19 + boost * 9 + level * 3) * fire * (0.88 + 0.24 * A.noise(t * 9, 11)), sway = (A.noise(t * 5, 20) - 0.5) * 5 - (game.tilt || 0) * 10;
-    ctx.translate(0, 42.6);
+    const { fire, h, sway } = flameAt(game, t, lit, boost, level);
+    ctx.translate(0, BASE + 1);
     ctx.globalCompositeOperation = 'lighter';
     ctx.globalAlpha = 0.75 * lit;
     A.blit(ctx, inner, 0, -h * 0.4, 46 + boost * 14, 50 + boost * 18);
@@ -244,7 +275,7 @@
     }
     ctx.globalAlpha = 0.9 * power;
     A.blit(ctx, hot, 0, 19, 46, 52);
-    A.blit(ctx, hot, 0, 39, 15, 24);
+    A.blit(ctx, hot, 0, 34, 13, 9);
     ctx.restore();
   }
 

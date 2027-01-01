@@ -1,6 +1,7 @@
 // Updraft: the rules of the Storm Crown's chase. A wall of storm rises from below in short bursts.
-// Climb and it falls behind; rest too long and it catches the lantern, which costs some flame and
-// some height, but never puts the flame out. No drawing here: see wall.js and breakout.js.
+// Climb and it falls behind; rest too long and it catches the lantern, tears light loose, and drags it
+// down while the flame drains. Holding breaks free; staying caught puts the flame out.
+// No drawing here: see wall.js, breakout.js and scatter.js.
 //
 // The wall's distance is game.chase.gap: 0 touches the lantern, 1 is the foot of the screen, and
 // AWAY is out of sight. It closes by how fast the lantern rises compared with its own drifting
@@ -17,10 +18,11 @@
   let next = null;        // place in the list of the next chase; null = work it out from the altitude
   let bolt = 0;           // seconds until the next strike of this chase
   let told = '';          // the tip for how the last chase ended
+  let close = false;      // the wall is near enough to warn about
 
   // phase: '' | 'warn' | 'run' | 'caught'. power: 0..1 how far the climax has built.
   // near: eased 0..1, a chase is on. out: seconds since breaking out above the storm.
-  const create = () => ({ phase: '', gap: AWAY, power: 0, near: 0, hit: 9, out: 99 });
+  const create = () => ({ phase: '', gap: AWAY, power: 0, near: 0, grip: 0, hit: 9, out: 99 });
 
   const chases = (game) => !!(C.layers[U.layerIndexAt(game.alt)].weather || {}).chase;
   const on = (game) => game.chase.phase !== '';
@@ -46,10 +48,22 @@
 
   function caught(game) {
     enter(game, 'caught');
-    told = 'caught';
+    told = 'freed';
     game.chase.hit = 0;
+    game.chase.grip = 1;
     game.fuel = Math.max(Math.min(game.fuel, C.fuelEmbers), game.fuel - K.caught.cost);
+    U.scatter.spill(game);
     U.storm.calm(game);                                // a strike on its way would be one blow too many
+  }
+
+  // A struggle against the clock: the flame drains until the player holds for long enough.
+  function struggle(game, dt) {
+    const G = game.chase, H = K.caught, least = clock < H.grace ? Math.min(game.fuel, C.fuelEmbers) : 0;
+    game.fuel = Math.max(least, game.fuel - H.drain * dt);
+    if (game.holding) G.grip -= dt * game.boost * lerp(H.weak, 1, clamp(game.fuel / C.fuelLow)) / H.free;
+    else G.grip = Math.min(1, G.grip + dt / H.tighten);
+    if (G.grip <= 0) { G.grip = 0; end(game); }
+    else if (game.fuel === 0) U.storm.goOut(game);
   }
 
   // It has been outrun, or has let go. The last chase comes again until the lantern breaks out.
@@ -92,27 +106,27 @@
         G.gap = Math.min(K.lead, G.gap + (game.speed / U.state.speedAt(game.flame, 0) - now.pace) * dt / K.reach);
         if (G.gap <= 0) caught(game);
         else if (now.seconds && clock >= now.seconds) { told = 'outran'; end(game); }
-      } else if (clock >= K.caught.seconds) end(game);
+      } else struggle(game, dt);
     }
 
     // Where the wall is when it is not racing: rising into view, closing over the lantern, or falling away.
     if (G.phase === 'warn') G.gap = lerp(AWAY, K.lead, smooth(0, 1, clock / K.warn));
     else if (G.phase === 'caught') G.gap += (-0.9 - G.gap) * (1 - Math.exp(-dt / 0.35));
     else if (!G.phase) G.gap = Math.min(AWAY, G.gap + dt * 0.75);
+    close = G.phase === 'run' && G.gap < (close ? 0.5 : 0.36);
     G.near += ((on(game) ? 1 : 0) - G.near) * (1 - Math.exp(-dt / 0.9));
   }
 
   // Rise speed in m/s, from what it would be: the storm drags a caught lantern back down.
   function speed(game, normal) {
     if (game.chase.phase !== 'caught') return normal;
-    const k = clock / K.caught.seconds;
-    return lerp(normal, -K.caught.drag * U.state.speedAt(game.flame, 0), smooth(0, 0.15, k) * smooth(1, 0.75, k));
+    return lerp(normal, -K.caught.drag * U.state.speedAt(game.flame, 0), smooth(0, 0.4, clock) * smooth(0, 0.3, game.chase.grip));
   }
 
   // storm.js asks this during a chase. A strike never comes too near the end, or in the ceiling.
   function boltDue(game) {
     const now = LIST[next];
-    if (game.chase.phase !== 'run' || !now.bolts || bolt > 0) return false;
+    if (game.chase.phase !== 'run' || !now.bolts || bolt > 0 || game.chase.gap < K.boltGap) return false;
     if (now.seconds ? clock > now.seconds - 2.5 : game.alt > K.ceiling.from - 8) return false;
     bolt = now.bolts * (0.85 + Math.random() * 0.3);
     return true;
@@ -123,6 +137,7 @@
     game.chase = create();
     next = null;
     told = '';
+    close = false;
     clock = quiet = settled = 0;
   }
 
@@ -130,7 +145,9 @@
     const phase = game.chase.phase;
     if (phase === 'caught') return 'caught';
     if (phase === 'warn' || (phase === 'run' && clock < 2)) return 'chase';
-    return told === 'outran' && quiet < 5 && chases(game) ? 'outran' : '';
+    if (close && !game.weather.kind) return 'close';     // a strike on its way says the opposite
+    if (phase || quiet > 5 || !chases(game)) return '';
+    return told === 'freed' && U.scatter.any() ? 'spill' : told;
   }
 
   // How far the camera lifts the lantern to show the wall, in px.

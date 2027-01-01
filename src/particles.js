@@ -51,6 +51,15 @@
     }
   }
 
+  // Lightning hits the lantern: fire and sparks thrown out of it.
+  function shock(x, y) {
+    spawn(FLASH, x, y, 0, 0, 0.6, 330 * scale);
+    for (let i = 0; i < 34; i++) {
+      const a = Math.random() * Math.PI * 2, v = rnd(120, 520) * scale;
+      spawn(i % 3 ? SPARK : EMBER, x, y, Math.cos(a) * v * (i % 3 ? 1 : 0.4), Math.sin(a) * v * (i % 3 ? 1 : 0.4), rnd(0.5, 1.3), rnd(7, 16) * scale);
+    }
+  }
+
   // A little light flying to the lantern, from one of its flock.
   function gift(x, y) {
     spawn(FLASH, x, y, 0, 0, 0.5, 60 * scale);
@@ -141,5 +150,5 @@
     ctx.globalCompositeOperation = 'source-over';
   }
 
-  U.particles = { update, draw, burst, gift, glint };
+  U.particles = { update, draw, burst, shock, gift, glint };
 })(window.Updraft = window.Updraft || {});

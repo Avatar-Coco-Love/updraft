@@ -9,10 +9,12 @@
 //            tailwind, rush,                // live: seconds left of the Tailwind, and its eased 0..1 strength
 //            steer,                         // live: -1..1, how far the player is steering
 //            jolt,                          // live: 1..0 after flying into birds
+//            struck,                        // live: 1..0 after lightning hit it while holding
 //            wet, soaked, heavy,            // live: 0..1 how wet the paper is, whether it is Soaked,
 //                                           //   and that eased 0..1
 //            warm,                          // live: seconds left of an ember pocket's warmth
-//            rode,                          // saved: { gust, bolt }, how many of each the player let go for
+//            rode,                          // saved: { gust, bolt }, how many of each the player let go for,
+//                                           //   and met: how many bolts have come down, let go for or not
 //            fuel,                          // saved: 0..1 strength of the burning flame
 //            holding, boost, speed, x, tilt,   // live: bool, 0..1 eased hold, m/s up, screen px, radians
 //            sway,                          // live: sway phase, radians
@@ -24,6 +26,7 @@
 //                                           //   gap,    how far below the storm wall is: 0 touching, 1 the screen's foot
 //                                           //   power,  0..1 how far the climax has built
 //                                           //   near,   eased 0..1 while a chase is on
+//                                           //   grip,   1..0 how firmly it holds a caught lantern
 //                                           //   hit, out }  seconds since it caught the lantern, and since breaking out
 //            ending,                        // live: null, or once the Stars are reached:
 //                                           //   { time,     seconds since then
@@ -159,9 +162,28 @@
       warn: 3,             // seconds it takes to rise into view
       reach: 7.5,          // seconds it would take to close the whole gap, at the lantern's drifting speed
       lead: 0.9,           // the farthest ahead the lantern can get, so the wall stays in sight
+      boltGap: 0.35,       // no strike starts with the wall closer than this: letting go must stay possible
       firstBolt: 4,        // seconds into a chase before its first strike
       rest: 9,             // fewest seconds between chases, with no gusts or strikes
-      caught: { cost: 0.3, seconds: 2.6, drag: 4 },   // fuel lost; time in its grip; drag in times the drifting speed
+      // In its grip the flame drains, held or not, and the lantern is dragged down. Holding breaks free.
+      caught: {
+        cost: 0.1,         // fuel lost at once, which never puts the flame out
+        drain: 0.11,       // fuel lost per second after that
+        grace: 2.6,        // seconds before the drain can put the flame out
+        free: 1.9,         // seconds of holding to break free with a good flame
+        weak: 0.7,         // share of that strength left in a dying flame
+        tighten: 4,        // seconds of drifting for a loosened grip to close again
+        drag: 3.5,         // times the drifting speed
+      },
+      // Light torn loose when caught. It hangs above, to be grabbed on the way back up.
+      scatter: {
+        share: 0.25,       // of the light carried
+        most: 80,          // but never more than this
+        pieces: 9,
+        wide: 105,         // px either side, on a 390px-wide play column
+        low: 1, high: 6,   // how far above, in seconds of drifting
+        seconds: 20,       // how long it lasts once free
+      },
       lift: 64,            // px the lantern moves up the screen, to show the wall
       release: 5,          // seconds of Tailwind for breaking out at the top
       ceiling: { from: 6976, to: 7000 },              // the black cloud across the top of the layer
@@ -209,8 +231,17 @@
     boltHit: 0.9,          // the strike lands at the start of this; the rest is afterglow
     driftPush: 0.25,       // share of a gust's push felt while drifting
     driftCost: 0.12,       // share of a hit's fuel cost felt while drifting
-    // Until the player has let go for this many, the hint shows every time and that danger
-    // cannot put the flame out. The Dusk Meadow's first gust is the gust lesson.
+    // A strike that hits a holding lantern. Its fuel cost is `bolt` in the layer's weather. It puts out
+    // a flame below fuelLow, when the bar is red, and leaves a stronger one at least its embers.
+    strike: {
+      seconds: 1.2,        // it reels for this long
+      stun: 0.6,           // share of that in which holding does nothing
+      knock: 6.5,          // downward kick, in times the drifting speed; it dies away as it reels
+      dip: 44,             // px it is thrown down the screen
+    },
+    // Until the player has let go for this many, the hint shows every time. Until then a gust cannot
+    // put the flame out; nor can the first `bolt` strikes, let go for or not.
+    // The Dusk Meadow's first gust is the gust lesson.
     lessons: { gust: 1, bolt: 2 },
     calmAfterRelight: 7,   // seconds without events after the flame relights
     sinkTime: [3, 6],      // seconds to sink: shortest, longest
@@ -246,7 +277,7 @@
         weather: { every: 19, bolts: 0, push: 9, gust: 0.4, bolt: 0, rain: 1, dim: 0.45, soak: 13, deadly: true } },
       { name: 'Storm Crown', start: 4800, moteValue: 5,
         sky: ['#0e0f26', '#2a2350', '#58406f'], cloud: '#54486f', cloudAmount: 0.9,  stars: 0.05,
-        weather: { every: 15, bolts: 0.25, push: 13, gust: 0.4, bolt: 0.45, rain: 0.7, chase: true, deadly: true } },
+        weather: { every: 15, bolts: 0.25, push: 13, gust: 0.4, bolt: 0.5, rain: 0.7, chase: true, deadly: true } },
       { name: 'Aurora',      start: 7000, moteValue: 8,
         sky: ['#050b24', '#0c2b4a', '#1c6a70'], cloud: '#2c6f7c', cloudAmount: 0.2,  stars: 0.8 },
       { name: 'Stars',       start: 7700, moteValue: 12,

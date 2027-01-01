@@ -105,6 +105,9 @@ body {
   transform-origin: left;
 }
 .fuel.low i { background: #ff6a3c; }
+.fuel.hurt { box-shadow: 0 0 0 3px #ff5a48, 0 0 22px 4px rgba(255, 80, 60, .8); animation: hurt .55s ease-in-out infinite; }
+.paused .fuel { animation-play-state: paused; }
+@keyframes hurt { 50% { transform: translateX(-50%) scale(1.06, 1.5); } }
 
 .upgrades {
   position: absolute;
@@ -329,6 +332,6 @@ body {
   .debug button { flex-basis: 12%; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .hint.on, .upgrade.bought { animation: none; }
+  .hint.on, .upgrade.bought, .fuel.hurt { animation: none; }
   .hint, .upgrade { transition: none; }
 }

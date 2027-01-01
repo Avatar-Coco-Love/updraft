@@ -121,6 +121,7 @@
   let blowSide = -1, lastCam = null;               // the way the lines blow; camera last frame
   let head = 0, headIn = 0, lit = 0, leader = 0, boltX = 0, boltSide = 1, boltSeed = null;
   let struck = null, age = 9;                      // seed of the last strike, seconds since
+  let direct = false, hitX = 0, hitY = 0;          // it hit the lantern, and where
   let charging = false, lastX = null, driftX = 0;  // bolt warning last frame; lantern's sideways px/s
   let cue = 0, cueHeld = 0, cueSize = 1;           // the warning ring: strength, 0..1 in danger, 1..0 closing in
   let veil = 0, fallRun = 0;
@@ -217,8 +218,18 @@
   function trace(ctx, view, pts, upTo) {
     const s = view.scale, y0 = 62 * s, h = view.h * 1.03 - y0, n = (pts.length - 1) * upTo;
     const room = clamp((boltSide > 0 ? view.w - boltX : boltX) / (90 * s));
+    const across = (p) => boltX + (p[0] * (p[0] > 0 ? room : 0.2 + 0.2 * room) + p[2]) * boltSide * s;
     for (let i = 0; i <= n; i++) {
-      const x = boltX + (pts[i][0] * (pts[i][0] > 0 ? room : 0.2 + 0.2 * room) + pts[i][2]) * boltSide * s, y = y0 + pts[i][1] * h;
+      const y = y0 + pts[i][1] * h, trunk = pts === bolt.main;
+      let x = across(pts[i]);
+      if (direct) {                                // bent onto the lantern, where it ends
+        const root = trunk ? pts[i] : pts[0], at = y0 + root[1] * h;     // a branch moves with its root
+        if (at > hitY) {
+          if (trunk) ctx.lineTo(hitX, hitY);
+          return;
+        }
+        x += (hitX - across(root)) * smooth(0.15, 1, (at - y0) / (hitY - y0));
+      }
       if (i) ctx.lineTo(x, y); else ctx.moveTo(x, y);
     }
   }
@@ -274,7 +285,8 @@
     }
     ctx.globalCompositeOperation = 'source-over';
     // One smooth flash per strike: quick rise, slow fall, never repeated.
-    const flash = on ? smooth(0, 0.07, age) * Math.exp(-Math.max(0, age - 0.07) * 6) * (calm.matches ? 0.06 : 0.3) : 0;
+    const most = (direct ? 0.8 : 0.3) * (calm.matches ? 0.2 : 1);
+    const flash = on ? smooth(0, 0.07, age) * Math.exp(-Math.max(0, age - 0.07) * (direct ? 4.5 : 6)) * most : 0;
     if (flash > 0.004) {
       ctx.globalAlpha = flash;
       ctx.fillStyle = '#d9d0ff';
@@ -308,7 +320,7 @@
     if (strike && W.seed !== boltSeed) {
       boltSeed = W.seed; boltSide = W.side < 0 ? -1 : 1;
       bolt = makeBolt(W.seed);
-      leader = 0; age = 9;
+      leader = 0; age = 9; direct = false;
       boltX = aim(view, game);
     }
     if (strike && warn) {
@@ -325,7 +337,13 @@
     // A strike that puts the flame out ends its event at once, so 'hit' is never seen.
     const fatal = charging && game.out;
     charging = strike && warn;
-    if (((strike && !warn) || fatal) && struck !== boltSeed) { struck = boltSeed; age = 0; } else age += dt;
+    if (((strike && !warn) || fatal) && struck !== boltSeed) {
+      struck = boltSeed;
+      age = 0;
+      direct = game.struck > 0.9;
+      hitX = game.x; hitY = view.lanternY - 30 * view.scale;
+      if (direct) U.particles.shock(game.x, view.lanternY);
+    } else age += dt;
 
     // Gone as soon as the danger is: a bolt's ring must not outlast its strike.
     const near = (gust && W.k < (warn ? 2 : 0.85)) || (strike && warn);
@@ -359,6 +377,31 @@
     }
   }
 
+  // Sparks crawling over a lantern that lightning has just hit.
+  function drawCrackle(ctx, view, game, t) {
+    const s = view.scale, tick = calm.matches ? 0 : Math.floor(t * 14), a = smooth(0.15, 0.8, game.struck);
+    ctx.globalCompositeOperation = 'lighter';
+    ctx.globalAlpha = a * 0.8;
+    A.blit(ctx, violet, game.x, view.lanternY, 260 * s, 280 * s);
+    ctx.lineJoin = 'round';
+    ctx.beginPath();
+    for (let i = 0; i < 5; i++) {
+      const from = hash(i, tick) * TAU, r = (36 + hash(i, tick + 1) * 16) * s;
+      for (let j = 0; j <= 6; j++) {
+        const q = from + j * 0.2, d = r + (hash(i * 9 + j, tick + 2) - 0.5) * 24 * s;
+        const x = game.x + Math.cos(q) * d, y = view.lanternY + Math.sin(q) * d * 1.25;
+        if (j) ctx.lineTo(x, y); else ctx.moveTo(x, y);
+      }
+    }
+    for (const [w, color, k] of [[5, '#8d74ff', 0.45], [1.6, '#ffffff', 1]]) {
+      ctx.lineWidth = w * s;
+      ctx.strokeStyle = color;
+      ctx.globalAlpha = a * k;
+      ctx.stroke();
+    }
+    ctx.globalCompositeOperation = 'source-over';
+  }
+
   function drawBack(ctx, view, game, t, dt) {
     update(view, game, dt);
     if (press > 0.01) {                            // the whole sky darkens under a storm
@@ -377,6 +420,7 @@
   function drawFront(ctx, view, game, t) {
     if (rain > 0.01) drawRain(ctx, view, game.cam, nearDrop, Math.round(rain * Math.min(22, 8 + view.w / 80)), 1700, 1, 0.3 * Math.min(1, rain * 2), 31);
     if (blow > 0.01) facing(ctx, view, () => drawBlow(ctx, view, true));
+    if (game.struck > 0.15) drawCrackle(ctx, view, game, t);
     if (cue > 0.01 && !game.trailer) drawCue(ctx, view, game, t);
     if (veil > 0.005) {
       const r = 2 * Math.hypot(Math.max(game.x, view.w - game.x), Math.max(view.lanternY, view.h - view.lanternY));

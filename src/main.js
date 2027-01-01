@@ -30,6 +30,7 @@
   function moved() {
     U.storm.reset(game);
     U.motes.restart();
+    U.scatter.clear();
     U.flock.restart();
     U.fireflies.restart();
     U.rings.restart();
@@ -43,7 +44,7 @@
     game.freed = game.freed.filter((i) => C.lost.alts[i] < alt);
     game.flock = game.freed.length;
     game.magnet = 0;
-    game.rode = { gust: alt >= C.layers[1].start ? C.lessons.gust : 0, bolt: 0 };
+    game.rode = { gust: alt >= C.layers[1].start ? C.lessons.gust : 0, bolt: 0, met: 0 };
   }
 
   // Debug only: jump to an altitude, keeping light and upgrades.
@@ -100,8 +101,9 @@
 
     game.holding = U.input.holding();
     U.state.step(game, view, dt);
-    view.lanternY = view.restY - U.tailwind.surge(game, view) - U.chase.lift(game, view);
+    view.lanternY = view.restY - U.tailwind.surge(game, view) - U.chase.lift(game, view) + U.storm.dip(game, view);
     U.motes.update(dt, view, game, t);
+    U.scatter.update(dt, view, game);
     U.flock.update(dt, view, game, t);
     U.fireflies.update(dt, view, game);
     U.rings.update(dt, view, game);
@@ -133,6 +135,7 @@
     U.rings.drawFront(ctx, view, game, t);
     U.birds.draw(ctx, view, game, t);
     U.wall.drawFront(ctx, view, game);
+    U.scatter.draw(ctx, view, game, t);              // over the storm, so the light torn loose is seen
     U.breakout.drawFront(ctx, view, game, t);
     U.tailwind.drawFront(ctx, view, game, t);
     U.weather.drawFront(ctx, view, game, t, dt);

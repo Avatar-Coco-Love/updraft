@@ -48,8 +48,10 @@ Each layer changes the sky colors, and its name shows briefly as a banner when y
 **The Storm Crown in detail**
 - **The storm wall** rises from below in 8 short chases of about 20 seconds, with a rest after each. Climb and it falls behind; rest too long and it closes in. It is as fast for a weak flame as for a strong one.
 - **Each chase is harder than the last:** a faster wall, more lightning inside it, and strikes closer together. The first has no strikes.
-- **Being caught** costs some flame and about 20 to 30 m of height, and ends that chase. It never puts the flame out.
-- **Strikes during a chase** are the twist: let go just long enough for each one. They can't put the flame out either, but a weak flame climbs slowly.
+- **Being caught** is a struggle. The dark closes in around the lantern, a quarter of the carried light (at most 80) is torn loose, and the storm drags the lantern down while the flame drains. Holding for about two seconds breaks free and ends the chase; a dying flame takes a little longer. Staying caught puts the flame out.
+- **The light torn loose** hangs above for 20 seconds, to be grabbed on the way back up.
+- **The wall is tense up close.** Its crest glows red and crawls with lightning, the edges of the screen darken like a heartbeat, and a large "It's right below! Climb!" shows.
+- **Strikes during a chase** are the twist: let go just long enough for each one. They are as dangerous as any other. None starts while the wall is close, so there is always time to let go.
 - **No gust blows during a chase,** because one says "let go" and the other says "climb".
 - **The breakout.** The last chase only ends at the top of the layer, and comes again if it catches you. A ceiling of black cloud lies across the top. Climbing through it bursts out into the Aurora with a flash and a Tailwind, and the storm is gone for good.
 
@@ -66,13 +68,13 @@ All three are built. Short, and always visible on the lantern itself. Each arriv
 
 ## Tension
 - **The flame is the fuel.** One strength, shown by the flame itself and a thin bar. Holding burns it and drifting restores it. A low flame lifts poorly, so short holds with rests beat holding on. Holding alone never puts it out; only weather can.
-- **Every danger is announced, and hurts as much as you are holding.** Let go in time and it does little. The storm wall is the one exception: it is announced too, but climbing is the way out.
+- **Every danger is announced, and hurts as much as you are holding.** Let go in time and it does little. The storm wall is the one exception: it is announced too, but holding is the way out.
   - **Gusts** push down and sideways, and drain the flame. Being carried sideways costs nothing by itself. The first, in the Dusk Meadow, teaches the warning. Those in the Cloud Sea are gentle too, and neither can put the flame out. They are dangerous in the Rain Belt and Storm Crown. A gust gives about 3 seconds of warning, then blows in swells for about 5.
   - **Storms clear in place.** Their clouds and darkness fade where they are and never slide up the screen, which would look like falling.
   - **Rain** (Rain Belt, Storm Crown) makes holding burn faster and resting slower. In the Rain Belt it also dims the flame and soaks the lantern.
-  - **Lightning** (Storm Crown) builds as a glow in the cloud, then strikes once.
+  - **Lightning** (Storm Crown) builds as a glow in the cloud, then strikes once. A lantern that lets go sees it pass beside, for a small loss. One that is holding is hit: a bright flash, half the flame gone, a hard knock downward, and a moment in which holding does nothing. If the flame was already low (the bar is red), the hit puts it out.
   - **The warning ring** closes in on the lantern before every gust and strike: thick and coral while you hold, thin and pale once you let go. The sky darkens under a gust too.
-  - **The first storms teach.** A large "Let go!" shows until you have let go for one gust, which is normally the Dusk Meadow's, and again until you have let go for two lightning strikes. Until then that danger can't put the flame out.
+  - **The first storms teach.** A large "Let go!" shows until you have let go for one gust, which is normally the Dusk Meadow's, and again until you have let go for two lightning strikes. Until you have let go for a gust, gusts can't put the flame out. The first two strikes can't either, whether you let go or not.
   - The Dusk Meadow is calm apart from its one gentle gust. The Aurora and the Stars are always calm.
 - If the flame goes out, you sink back to the start of the current layer but keep your light and upgrades. The flame then relights at full strength, and the motes on the way back up return.
 - No harsh game over.

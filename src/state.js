@@ -13,7 +13,7 @@
 
   function create(saved) {
     const s = saved && typeof saved === 'object' ? saved : {};
-    const freed = freedIn(s.freed);
+    const freed = freedIn(s.freed), rode = s.rode || {};
     return {
       alt: num(s.alt, 0, C.topAlt, 0),
       light: Math.floor(num(s.light, 0, 1e9, 0)),
@@ -22,9 +22,9 @@
       motes: Math.floor(num(s.motes, 0, 1e9, 0)),
       fins: Math.floor(num(s.fins, 0, C.fins.levels.length, 0)),
       freed, flock: freed.length, magnet: 0,
-      tailwind: 0, rush: 0, steer: 0, jolt: 0,
+      tailwind: 0, rush: 0, steer: 0, jolt: 0, struck: 0,
       wet: 0, soaked: false, heavy: 0, warm: 0,
-      rode: { gust: count(s.rode && s.rode.gust), bolt: count(s.rode && s.rode.bolt) },
+      rode: { gust: count(rode.gust), bolt: count(rode.bolt), met: Math.max(count(rode.met), count(rode.bolt)) },
       fuel: num(s.fuel, C.fuelEmbers, 1, 1),
       holding: false, boost: 0, speed: 0, x: 0, tilt: 0, sway: 0,
       wander: 0, slide: 0, cam: 0,
@@ -122,6 +122,7 @@
     game.tilt = Math.cos(game.sway) * S.tilt * still * (1 - 0.35 * game.boost)
       + game.steer * 0.1
       + Math.sin(game.time * 22) * 0.2 * game.jolt                     // rocked by birds
+      + Math.sin(game.time * 19) * 0.45 * game.struck * game.struck      // reels from lightning
       + Math.sin(game.time * 15) * 0.3 * Math.exp(-game.chase.hit * 1.3)   // tumbled by the storm wall
       + gale * W.lean                                                 // leans the way it is blown
       + Math.sin(game.time * 13) * 0.08 * game.weather.wind * game.weather.force           // shudders in a gust
@@ -130,7 +131,8 @@
 
   // One step of lantern motion: weather, rise, then sideways.
   function step(game, view, dt) {
-    const held = game.holding && !game.out && !game.ending;
+    game.struck = Math.max(0, game.struck - dt / C.strike.seconds);
+    const held = game.holding && !game.out && !game.ending && game.struck <= 1 - C.strike.stun;
     const ease = held ? C.boostIn : C.boostOut;
     game.jolt = Math.max(0, game.jolt - dt / 0.9);
     U.tailwind.step(game, dt);

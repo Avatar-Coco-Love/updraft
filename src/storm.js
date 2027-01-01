@@ -30,9 +30,23 @@
   // Still learning this danger: see `lessons` in config.js.
   const learning = (game, kind) => game.rode[kind] < C.lessons[kind];
 
+  // The first strikes cannot put the flame out, whether or not the player lets go for them.
+  const spared = (game, kind) => (kind === 'bolt' ? game.rode.met < C.lessons.bolt : learning(game, kind));
+
+  // Lightning finds a lantern that is holding: it is stunned and thrown down, as well as burned.
+  function strike(game) {
+    const cost = event.bolt * exposure(game);
+    if (exposure(game) < 0.4) game.rode.bolt++;
+    else {
+      game.struck = 1;
+      game.boost = 0;
+    }
+    hurt(game, game.fuel < C.fuelLow ? cost : Math.min(cost, game.fuel - C.fuelEmbers));   // only a low flame can go out
+    game.rode.met++;
+  }
+
   function hurt(game, amount) {
-    // A strike during a chase leaves embers: being slow in front of the storm wall is trouble enough.
-    if (event.deadly && !learning(game, game.weather.kind) && !U.chase.on(game)) {
+    if (event.deadly && !spared(game, game.weather.kind)) {
       game.fuel = Math.max(0, game.fuel - amount);
       if (game.fuel === 0) goOut(game);
     } else {
@@ -74,7 +88,7 @@
     endEvent(game.weather);
     game.weather.wind = game.weather.rain = 0;
     game.out = false;
-    game.sink = game.tailwind = game.rush = game.jolt = 0;
+    game.sink = game.tailwind = game.rush = game.jolt = game.struck = 0;
     U.soaked.reset(game);
     U.chase.reset(game);
     fall = null;
@@ -130,10 +144,7 @@
       clock = 0;
       W.stage = 'hit';
       W.k = 0;
-      if (bolt) {
-        if (exposure(game) < 0.4) game.rode.bolt++;
-        hurt(game, event.bolt * exposure(game));
-      }
+      if (bolt) strike(game);
       return;
     }
     if (!bolt) {
@@ -165,7 +176,9 @@
       sink(game, dt);
     } else {
       U.soaked.step(game, w, dt);
-      if (game.warm > 0) {
+      if (game.chase.phase === 'caught') {
+        // the storm has hold of the flame: see chase.js
+      } else if (game.warm > 0) {
         U.embers.kindle(game, dt);
       } else if (game.holding && U.tailwind.on(game)) {
         // the wind does the lifting, and no flame is burned
@@ -184,8 +197,12 @@
   }
 
   // Downward push in m/s. Drifting lanterns ride most of it out.
-  const push = (game) => event
-    ? event.push * game.weather.wind * (C.driftPush + (1 - C.driftPush) * (game.holding ? game.boost : 0)) : 0;
+  const push = (game) => (event
+    ? event.push * game.weather.wind * (C.driftPush + (1 - C.driftPush) * (game.holding ? game.boost : 0)) : 0)
+    + C.strike.knock * U.state.speedAt(game.flame, 0) * game.struck * game.struck;
+
+  // How far a strike has thrown the lantern down the screen, in px.
+  const dip = (game, view) => C.strike.dip * view.scale * Math.sin(Math.PI * Math.sqrt(1 - game.struck)) * (game.struck > 0 ? 1 : 0);
 
   // Sideways push in m/s, right positive. It carries every lantern, held or drifting:
   // it is the sign of danger, and costs nothing by itself.
@@ -206,5 +223,5 @@
   const restingAlt = (game) => (fall ? fall.to : game.ending ? U.ending.starsStart : game.alt);
   const restingFuel = (game) => (fall ? 1 : game.fuel);
 
-  U.storm = { create, reset, calm, step, learning, exposed, exposure, push, sidePush, dimmed, lift, restingAlt, restingFuel };
+  U.storm = { create, reset, calm, step, goOut, dip, learning, exposed, exposure, push, sidePush, dimmed, lift, restingAlt, restingFuel };
 })(window.Updraft = window.Updraft || {});
